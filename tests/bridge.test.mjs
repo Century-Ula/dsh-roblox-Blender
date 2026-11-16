@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 /**
- * Live smoke test for lib/bridge.js against a running ZeroScript bridge.
+ * Live smoke test for lib/bridge.js against a running Roblox bridge.
  *
  * Read-only: connects, reads status + tool catalog, and calls one non-mutating
  * Studio tool to prove the round trip. Never edits the place.
  *
  *   node tests/bridge.test.mjs [port]
  */
-import { ZeroScriptBridge } from '../lib/bridge.js'
+import { RobloxBridge } from '../lib/bridge.js'
 
 const port = Number(process.argv[2]) || 17613
 let failures = 0
@@ -25,7 +25,7 @@ function requireStudio(label, why) {
   console.log(`[SKIP] ${label}  ${why}`)
 }
 
-const bridge = new ZeroScriptBridge({
+const bridge = new RobloxBridge({
   port,
   log: (m) => console.log(`  · ${m}`),
   logError: (m) => console.log(`  ! ${m}`),

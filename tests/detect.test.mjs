@@ -9,7 +9,7 @@
  *
  *   node tests/detect.test.mjs
  */
-import { ZeroScriptBridge } from '../lib/bridge.js'
+import { RobloxBridge } from '../lib/bridge.js'
 import { StudioDetector, VERDICTS } from '../lib/detect.js'
 
 let failures = 0
@@ -18,7 +18,7 @@ const check = (label, ok, detail = '') => {
   console.log(`[${ok ? 'PASS' : 'FAIL'}] ${label}${detail ? `  ${detail}` : ''}`)
 }
 
-const bridge = new ZeroScriptBridge({ port: 17613, log: () => {}, logError: (m) => console.log(`  ! ${m}`), statusPollMs: 0 })
+const bridge = new RobloxBridge({ port: 17613, log: () => {}, logError: (m) => console.log(`  ! ${m}`), statusPollMs: 0 })
 const detected = []
 const detector = new StudioDetector({
   bridge,

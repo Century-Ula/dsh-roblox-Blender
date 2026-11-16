@@ -1,15 +1,23 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-        从 DeepSeek Harness profile 中卸载 dsh-zeroscript。
+        从 DeepSeek Harness profile 中卸载 dsh-roblox-Blender。
 
 .DESCRIPTION
-        与 install.ps1 对称：
+        与 install.ps1 对称，两种装载方式都会处理：
 
-          1. 从 <profile>\cordis.patch.yml 里删掉 id 为 zeroscript 的条目；
-          2. 删除 <profile>\node_modules\dsh-zeroscript junction（只删链接，不动插件目录）。
+          bundle 模式：
+            1. 从 <profile>\package.json 的 dependencies 与 dsh.profile.bundles
+               里移除 dsh-roblox-blender；
+            2. 删除 <profile>\node_modules\dsh-roblox-blender junction。
 
-        删除前会备份 patch 文件。不会删除你的插件目录，也不会动 ZeroScript 本体。
+          patch 模式：
+            删除 <profile>\cordis.patch.yml 里 id 为 roblox-blender 的条目。
+
+        同时清理旧版 dsh-zeroscript / zeroscript 留下的依赖、patch 条目与
+        junction（可用 -KeepLegacy 保留）。写 patch 文件前会备份。
+
+        不会删除插件目录，也不会动 ZeroScript-Free 本体。
 
 .PARAMETER Profile
         profile 名称，默认 desktop。
@@ -17,191 +25,263 @@
 .PARAMETER DshHome
         DSH 的 home 目录，默认 %USERPROFILE%\.dsh。
 
+.PARAMETER KeepLegacy
+        保留旧版 dsh-zeroscript / zeroscript 的条目与 junction。
+
 .PARAMETER KeepLink
-        保留 node_modules 链接，只删 patch 条目。
+        保留 node_modules junction，只清理配置。
 
 .PARAMETER DryRun
         只打印将要做的改动，不写任何文件。
 
 .EXAMPLE
         .\uninstall.ps1
+
+.EXAMPLE
+        .\uninstall.ps1 -Profile desktop -DryRun
 #>
 [CmdletBinding()]
 param(
     [string]$Profile = 'desktop',
     [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
+    [switch]$KeepLegacy,
     [switch]$KeepLink,
     [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
-$PluginDir = (Resolve-Path -LiteralPath $PSScriptRoot).Path
-$ProfileDir = Join-Path (Join-Path $DshHome 'profiles') $Profile
-$PatchFile = Join-Path $ProfileDir 'cordis.patch.yml'
-$LinkPath = Join-Path (Join-Path $ProfileDir 'node_modules') 'dsh-zeroscript'
-$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-function Write-Say($text, $color = 'Gray') { Write-Host $text -ForegroundColor $color }
+$PluginName    = 'dsh-roblox-blender'
+$LoaderId      = 'roblox-blender'
+$LegacyName    = 'dsh-zeroscript'
+$LegacyIdRegex = '^(zeroscript(-[\w-]+)?|dsh-zeroscript)$'
+$IdLineRegex   = '^(\s*)-\s+id:\s*([A-Za-z0-9_.-]+)\s*$'
 
-Write-Say "`nZeroScript for DeepSeek Harness - 卸载程序`n" 'White'
-Write-Say "  profile  : $Profile"
-Write-Say "  目标目录 : $ProfileDir"
+$PluginDir     = (Resolve-Path -LiteralPath $PSScriptRoot).Path
+$ProfileDir    = Join-Path (Join-Path $DshHome 'profiles') $Profile
+$PatchFile     = Join-Path $ProfileDir 'cordis.patch.yml'
+$PackageFile   = Join-Path $ProfileDir 'package.json'
+$NodeModules   = Join-Path $ProfileDir 'node_modules'
+$LinkPath      = Join-Path $NodeModules $PluginName
+$LegacyLink    = Join-Path $NodeModules $LegacyName
+$ProfileConfig = Join-Path (Join-Path $PluginDir 'tools') 'profile-config.mjs'
+$Utf8NoBom     = New-Object System.Text.UTF8Encoding($false)
+$NodeExe       = $null
+$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
+if ($nodeCommand) { $NodeExe = $nodeCommand.Source }
+
+function Write-Step($text) { Write-Host "  * $text" -ForegroundColor Cyan }
+function Write-Ok($text) { Write-Host "    $text" -ForegroundColor Green }
+function Write-Warn($text) { Write-Host "    ! $text" -ForegroundColor Yellow }
+function Fail($text) {
+    Write-Host "`n卸载失败：$text" -ForegroundColor Red
+    exit 1
+}
+
+function Get-Indent($line) { return ([regex]::Match($line, '^\s*')).Length }
+
+function Get-JunctionTarget($path) {
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    $item = Get-Item -LiteralPath $path -Force
+    if ($item.LinkType -ne 'Junction' -or -not $item.Target) { return $null }
+    $target = @($item.Target)[0]
+    try { return (Resolve-Path -LiteralPath $target).Path } catch { return $target }
+}
+
+function Remove-Junction($path) {
+    $target = Get-JunctionTarget $path
+    if (-not $target) { return $false }
+    if ($DryRun) {
+        Write-Ok "[DryRun] 将删除 junction $path -> $target"
+        return $true
+    }
+    try {
+        # Directory.Delete(recursive: false) 对 junction 只删除重解析点，
+        # 不会跟进去删目标内容。
+        [System.IO.Directory]::Delete($path, $false)
+        Write-Ok "已删除 junction $path"
+        return $true
+    } catch {
+        Write-Warn "删除 junction 失败：$($_.Exception.Message)"
+        return $false
+    }
+}
+
+function Test-OurId($id) {
+    if ($id -eq $PluginName -or $id -eq $LoaderId) { return $true }
+    if ($KeepLegacy) { return $false }
+    if ($id -match $LegacyIdRegex) { return $true }
+    return $false
+}
+
+function Invoke-ProfileConfig([string[]]$Arguments) {
+    $raw = & $NodeExe $ProfileConfig @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "profile-config 失败（exit $LASTEXITCODE）：$(($raw | Out-String).Trim())" }
+    return (($raw | Out-String).Trim() | ConvertFrom-Json)
+}
+
+Write-Host "`ndsh-roblox-Blender - 卸载程序`n" -ForegroundColor White
+Write-Host "  profile  : $Profile"
+Write-Host "  目标目录 : $ProfileDir`n"
 
 if (-not (Test-Path -LiteralPath $ProfileDir)) {
-    Write-Say "`n找不到 profile 目录，无需卸载。" 'Yellow'
+    Write-Host "`n找不到 profile 目录，无需卸载。" -ForegroundColor Yellow
     exit 0
 }
 
 $changed = $false
 
-# ---------------------------------------------------------------- 1. patch
-if (-not (Test-Path -LiteralPath $PatchFile)) {
-    Write-Say "`n没有 patch 文件，跳过。" 'Yellow'
-} else {
-    $text = [System.IO.File]::ReadAllText($PatchFile)
-    $lines = @($text -split "\r?\n")
-
-    $blockStart = -1
-    $blockIndent = 0
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -match '^(\s*)-\s*insert:\s*$') {
-            $indent = $Matches[1].Length
-            # 在插入块内找 id: zeroscript
-            for ($j = $i + 1; $j -lt $lines.Count; $j++) {
-                $line = $lines[$j]
-                if ($line.Trim().Length -gt 0) {
-                    $lead = ([regex]::Match($line, '^\s*')).Length
-                    if ($lead -le $indent) { break }
-                }
-                if ($line -match '^\s*-\s+id:\s*zeroscript(-[\w-]+)?\s*$') {
-                    $blockStart = $i
-                    $blockIndent = $indent
-                    break
-                }
+# ---------------------------------------------------------------- 1. package.json
+if ((Test-Path -LiteralPath $PackageFile) -and $NodeExe -and (Test-Path -LiteralPath $ProfileConfig)) {
+    Write-Step "清理 $PackageFile"
+    $names = @($PluginName)
+    if (-not $KeepLegacy) { $names += $LegacyName }
+    foreach ($name in $names) {
+        try {
+            $removeArgs = @('remove', '--dir', $ProfileDir, '--name', $name)
+            if ($DryRun) { $removeArgs += '--dry-run' }
+            $result = Invoke-ProfileConfig $removeArgs
+            if ($DryRun) {
+                if ($result.changed) { Write-Ok "[DryRun] 将移除依赖/bundles 条目：$name" }
+            } elseif ($result.changed) {
+                Write-Ok "已移除依赖/bundles 条目：$name"
+                $changed = $true
             }
-            if ($blockStart -ge 0) { break }
+        } catch {
+            Write-Warn "清理 $name 失败：$($_.Exception.Message)"
         }
     }
+} elseif (Test-Path -LiteralPath $PackageFile) {
+    Write-Warn '没有 node，跳过 package.json 清理；请手动从 dependencies / dsh.profile.bundles 删除插件条目。'
+}
 
-    if ($blockStart -lt 0) {
-        Write-Say "`npatch 里没有 zeroscript 条目，跳过。" 'Yellow'
+# ---------------------------------------------------------------- 2. patch file
+if (-not (Test-Path -LiteralPath $PatchFile)) {
+    Write-Step '没有 patch 文件，跳过'
+} else {
+    Write-Step "清理 $PatchFile"
+    $text = [System.IO.File]::ReadAllText($PatchFile)
+    $lines = @($text -split "\r?\n")
+    $out = New-Object System.Collections.Generic.List[string]
+    $removed = 0
+    $i = 0
+    while ($i -lt $lines.Count) {
+        $line = $lines[$i]
+
+        # insert 块：逐项过滤
+        if ($line -match '^(\s*)-\s*insert:\s*$') {
+            $blockIndent = $Matches[1].Length
+            $blockEnd = $i + 1
+            while ($blockEnd -lt $lines.Count) {
+                $l = $lines[$blockEnd]
+                if ($l.Trim().Length -gt 0 -and (Get-Indent $l) -le $blockIndent) { break }
+                $blockEnd++
+            }
+            $blockLines = @($lines[$i..($blockEnd - 1)])
+            # 按项切分（保留块头）
+            $keptItems = New-Object System.Collections.Generic.List[string]
+            $itemLines = New-Object System.Collections.Generic.List[string]
+            for ($j = 1; $j -lt $blockLines.Count; $j++) {
+                $bl = $blockLines[$j]
+                if ($bl -match '^\s*-\s+id:\s*') {
+                    if ($itemLines.Count -gt 0) {
+                        $itemId = $null
+                        for ($k = 0; $k -lt $itemLines.Count; $k++) {
+                            if ($itemLines[$k] -match '^\s*-\s+id:\s*([A-Za-z0-9_.-]+)\s*$') { $itemId = $Matches[1]; break }
+                        }
+                        if ($itemId -and (Test-OurId $itemId)) {
+                            $removed++
+                            Write-Ok "已移除 patch 条目：$itemId"
+                        } else {
+                            foreach ($il in $itemLines) { $keptItems.Add($il) }
+                        }
+                        $itemLines.Clear()
+                    }
+                }
+                $itemLines.Add($bl)
+            }
+            if ($itemLines.Count -gt 0) {
+                $itemId = $null
+                for ($k = 0; $k -lt $itemLines.Count; $k++) {
+                    if ($itemLines[$k] -match '^\s*-\s+id:\s*([A-Za-z0-9_.-]+)\s*$') { $itemId = $Matches[1]; break }
+                }
+                if ($itemId -and (Test-OurId $itemId)) {
+                    $removed++
+                    Write-Ok "已移除 patch 条目：$itemId"
+                } else {
+                    foreach ($il in $itemLines) { $keptItems.Add($il) }
+                }
+            }
+            if ($keptItems.Count -gt 0) {
+                $out.Add($blockLines[0])
+                foreach ($kl in $keptItems) { $out.Add($kl) }
+            } else {
+                Write-Ok '该 insert 块已空，整块移除'
+            }
+            $i = $blockEnd
+            continue
+        }
+
+        # 顶层覆盖条目
+        $match = [regex]::Match($line, $IdLineRegex)
+        if ($match.Success -and $match.Groups[1].Length -eq 0 -and (Test-OurId $match.Groups[2].Value)) {
+            $removed++
+            Write-Ok "已移除 patch 条目：$($match.Groups[2].Value)"
+            $i++
+            while ($i -lt $lines.Count) {
+                $l = $lines[$i]
+                if ($l.Trim().Length -eq 0) { $i++; continue }
+                if ((Get-Indent $l) -eq 0) { break }
+                $i++
+            }
+            continue
+        }
+
+        $out.Add($line)
+        $i++
+    }
+
+    if ($removed -eq 0) {
+        Write-Ok 'patch 里没有本插件的条目'
     } else {
-        # 插入块的范围
-        $blockEnd = $blockStart + 1
-        while ($blockEnd -lt $lines.Count) {
-            $line = $lines[$blockEnd]
-            if ($line.Trim().Length -gt 0) {
-                $lead = ([regex]::Match($line, '^\s*')).Length
-                if ($lead -le $blockIndent) { break }
-            }
-            $blockEnd++
-        }
-
-        # 块内属于 zeroscript 的这一项范围
-        $itemStart = -1
-        $itemIndent = 0
-        for ($j = $blockStart + 1; $j -lt $blockEnd; $j++) {
-            if ($lines[$j] -match '^(\s*)-\s+id:\s*zeroscript(-[\w-]+)?\s*$') {
-                $itemStart = $j
-                $itemIndent = $Matches[1].Length
-                break
-            }
-        }
-        $itemEnd = $itemStart + 1
-        while ($itemEnd -lt $blockEnd) {
-            $line = $lines[$itemEnd]
-            if ($line -match '^(\s*)-\s+\S') {
-                if ($Matches[1].Length -eq $itemIndent) { break }
-            }
-            $itemEnd++
-        }
-
-        # 块里还有别的条目就只删这一项，否则整块删除
-        $otherItems = $false
-        for ($j = $blockStart + 1; $j -lt $blockEnd; $j++) {
-            if ($j -ge $itemStart -and $j -lt $itemEnd) { continue }
-            if ($lines[$j] -match '^\s*-\s+(id|config|insert):') { $otherItems = $true; break }
-        }
-
-        if ($otherItems) {
-            $newLines = @()
-            for ($j = 0; $j -lt $lines.Count; $j++) {
-                if ($j -ge $itemStart -and $j -lt $itemEnd) { continue }
-                $newLines += $lines[$j]
-            }
-            Write-Say "`n将只删除 id: zeroscript 这一项（该 insert 块还有其它条目）" 'Cyan'
-        } else {
-            $newLines = @()
-            for ($j = 0; $j -lt $lines.Count; $j++) {
-                if ($j -ge $blockStart -and $j -lt $blockEnd) { continue }
-                $newLines += $lines[$j]
-            }
-            Write-Say "`n将删除整个 zeroscript insert 块" 'Cyan'
-        }
-
-        # DSH 不接受「只剩注释」的 patch 文件：补一个 []
+        # DSH 不接受「只剩注释」的 patch 文件：补一个 [] 占位
         $hasEntry = $false
-        foreach ($line in $newLines) {
+        foreach ($line in $out) {
             $t = $line.Trim()
             if ($t.Length -gt 0 -and -not $t.StartsWith('#') -and $t -ne '[]') { $hasEntry = $true; break }
         }
-        if (-not $hasEntry) { $newLines = @('[]') }
-
-        $newText = ($newLines -join "`r`n")
-        if (-not $newText.EndsWith("`n")) { $newText += "`r`n" }
-
+        if (-not $hasEntry) {
+            $out.Clear()
+            $out.Add('[]')
+        }
+        $newText = (($out -join "`r`n").TrimEnd()) + "`r`n"
         if ($DryRun) {
-            Write-Say "`n[DryRun] 以下内容将写入 $PatchFile`n" 'Yellow'
+            Write-Host "`n[DryRun] 以下内容将写入 $PatchFile`n" -ForegroundColor Yellow
             Write-Host $newText
         } else {
             $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-            $backup = "$PatchFile.bak-$stamp"
-            while (Test-Path -LiteralPath $backup) { $backup = "$PatchFile.bak-$stamp-" + [Guid]::NewGuid().ToString('N').Substring(0, 4) }
-            Copy-Item -LiteralPath $PatchFile -Destination $backup -Force
-            Write-Say "  已备份原文件 -> $backup" 'Green'
+            Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$stamp" -Force
+            Write-Ok "已备份原文件 -> $PatchFile.bak-$stamp"
             [System.IO.File]::WriteAllText($PatchFile, $newText, $Utf8NoBom)
-            Write-Say "  已写回 $PatchFile" 'Green'
+            Write-Ok 'patch 已写入'
             $changed = $true
         }
     }
 }
 
-# ---------------------------------------------------------------- 2. junction
+# ---------------------------------------------------------------- 3. junctions
 if ($KeepLink) {
-    Write-Say "`n保留 node_modules 链接（-KeepLink）。" 'Gray'
-} elseif (Test-Path -LiteralPath $LinkPath) {
-    $item = Get-Item -LiteralPath $LinkPath -Force
-    $target = $null
-    if ($item.LinkType -eq 'Junction' -and $item.Target) { $target = @($item.Target)[0] }
-    $resolved = $target
-    if ($target) { try { $resolved = (Resolve-Path -LiteralPath $target).Path } catch { } }
-    if ($resolved -eq $PluginDir) {
-        if ($DryRun) {
-            Write-Say "`n[DryRun] 将删除 junction $LinkPath" 'Cyan'
-        } else {
-            # 只删除 junction 本身。不要用 Remove-Item -Recurse（会跟进去删目标内容），
-            # Directory.Delete(recursive: false) 对 junction 只删重解析点。
-            try {
-                [System.IO.Directory]::Delete($LinkPath, $false)
-            } catch {
-                Write-Say "`n  删除 junction 失败：$($_.Exception.Message)" 'Red'
-                Write-Say "  请手动删除该链接：$LinkPath" 'Yellow'
-                exit 1
-            }
-            if (Test-Path -LiteralPath $LinkPath) {
-                Write-Say "`n  junction 仍然存在，请手动删除：$LinkPath" 'Yellow'
-                exit 1
-            }
-            Write-Say "`n  已删除 junction $LinkPath" 'Green'
-            $changed = $true
-        }
-    } else {
-        Write-Say "`n链接 $LinkPath 指向别的目录（$target），保留不动。" 'Yellow'
+    Write-Step '保留 node_modules 链接（-KeepLink）'
+} else {
+    Write-Step '清理 node_modules 链接'
+    if (Remove-Junction $LinkPath) { $changed = $true }
+    if (-not $KeepLegacy) {
+        if (Remove-Junction $LegacyLink) { $changed = $true }
     }
 }
 
 if ($changed) {
-    Write-Say "`n完成。重启 DeepSeek Harness 后插件即不再加载。`n" 'White'
+    Write-Host "`n完成。重启 DeepSeek Harness 后插件即不再加载。`n" -ForegroundColor White
 } else {
-    Write-Say "`n没有需要改动的内容。`n" 'White'
+    Write-Host "`n没有需要改动的内容。`n" -ForegroundColor White
 }

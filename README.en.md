@@ -1,11 +1,11 @@
-# ZeroScript for DeepSeek Harness
+# Roblox & Blender for DeepSeek Harness
 
 > Drive **Roblox Studio** from the **DeepSeek Harness (DSH)** agent.
 > This plugin turns the local ZeroScript bridge into a first-class DSH plugin:
-> 28+ Studio tools as DSH tools, a standalone web console, a GUI panel —
+> 30+ Studio tools as DSH tools, a standalone web console, a GUI panel —
 > **no browser extension, no chat web page, no terminal window.**
 
-![ZeroScript console](https://github.com/Century-Ula/dsh-zeroscript/releases/download/v1.2.1/console-live.png)
+![Roblox & Blender console](https://github.com/Century-Ula/dsh-roblox-Blender/releases/download/v1.3.0/console-live.png)
 
 <p align="center">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
@@ -16,9 +16,9 @@
 
 > 中文文档见 [README.md](README.md)。
 
-> Repository: <https://github.com/Century-Ula/dsh-zeroscript> ·
-> Download: <https://github.com/Century-Ula/dsh-zeroscript/releases/latest> ·
-> Issues: <https://github.com/Century-Ula/dsh-zeroscript/issues>
+> Repository: <https://github.com/Century-Ula/dsh-roblox-Blender> ·
+> Download: <https://github.com/Century-Ula/dsh-roblox-Blender/releases/latest> ·
+> Issues: <https://github.com/Century-Ula/dsh-roblox-Blender/issues>
 
 ---
 
@@ -46,9 +46,9 @@ The ZeroScript checkout is never modified; the plugin only talks to it over loop
 
 | Capability | Detail |
 |---|---|
-| **28+ Studio tools** | read/edit scripts, run Luau, search the game tree, inspect instances, play-test, capture screenshots, search/insert assets, generate meshes/materials — all registered as `roblox_*` DSH tools |
+| **30+ Studio tools** | read/edit scripts, run Luau, search the game tree, inspect instances, play-test, capture screenshots, search/insert assets, generate meshes/materials — all registered as `roblox_*` DSH tools |
 | **3 always-on tools** | `roblox_status`, `roblox_list_tools`, `roblox_call` (raw escape hatch) |
-| **Web console** | `http://127.0.0.1:19387/zeroscript` — status lights, tool catalog, schema-driven forms, call log, inline screenshots |
+| **Web console** | `http://127.0.0.1:62108/roblox-blender` — status lights, tool catalog, schema-driven forms, call log, inline screenshots |
 | **DSH sidebar panel** | same API, rendered inside the DSH GUI |
 | **Windowless auto-start** | the plugin launches `bridge.py` in a hidden console — no terminal window to keep open |
 | **Self-healing** | a dead bridge is respawned after ~15 s (measured: 33 s end-to-end, Studio reconnects automatically) |
@@ -74,38 +74,59 @@ The ZeroScript checkout is never modified; the plugin only talks to it over loop
 
 ## Install
 
-### 1. Get the pieces
+> Everything happens in DSH's config layer: the plugin stays in the folder you cloned;
+> there is no build step and nothing gets copied into the DSH installation directory.
 
-- This plugin, e.g. `C:\Tools\dsh-zeroscript`.
+### 0. Get the pieces
+
+- This plugin, e.g. `C:\Tools\dsh-roblox-Blender`.
 - [ZeroScript-Free 1.5.5](https://github.com/sebattfg/ZeroScript-Free/releases), e.g. `D:\下载\文件\ZeroScript-Free-1.5.5`.
   The launcher auto-discovers installs by version; override with the `bridgeDir` option if needed.
 
-### 2. Run the installer
+### 1. Run the installer
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-It is idempotent and backs up `cordis.patch.yml` before touching it. It will:
+It detects how your DSH profile loads plugins:
 
-1. link this folder to `<profile>\node_modules\dsh-zeroscript` (junction);
-2. insert/update the loader entry (with a cache-busting `?m=N`) in `<profile>\cordis.patch.yml`.
+| DSH loading mode | What `install.ps1` does |
+|---|---|
+| **bundle** (newer DSH, default, visible in the plugin manager) | adds `"dsh-roblox-blender": "link:C:/Tools/dsh-roblox-Blender"` to `<profile>\package.json`, appends the package to `dsh.profile.bundles`, and creates the `<profile>\node_modules\dsh-roblox-blender` directory link |
+| **patch** (older DSH / manual) | inserts a loader entry into `<profile>\cordis.patch.yml` (`- id: roblox-blender`, `name: file:///.../lib/index.js?m=N`) |
 
-Options: `-DryRun`, `-Profile desktop`, `-SkipLink`, `-DshHome <path>`.
+Both modes are idempotent: re-running only updates changed fields / the `?m=N` cache buster, never
+touches your existing `config` block (Open Cloud key etc.), and backs up `cordis.patch.yml` first.
 
-### 3. Restart DSH and verify
+Options: `-DryRun`, `-Mode bundle|patch`, `-Profile desktop`, `-SkipLink`, `-DshHome <path>`.
 
-Restart DeepSeek Harness, refresh the DSH page (F5), then:
+### 2. Restart DSH
+
+Quit and reopen DSH. Plugin code is loaded at process start — reloading the page is not enough.
+
+### 3. Verify
+
+The plugin launches `bridge.py` hidden in the background (no `start.bat`, no terminal window).
+Open the **Roblox+Blender** icon at the bottom of the DSH sidebar, or use the console
+(port is whatever your DSH window uses — `install.ps1` prints it):
 
 ```powershell
-curl http://127.0.0.1:19387/zeroscript-version
-curl http://127.0.0.1:19387/zeroscript/api/status
+curl http://127.0.0.1:62108/roblox-blender-version
+curl http://127.0.0.1:62108/roblox-blender/api/status
 ```
 
-Console: <http://127.0.0.1:19387/zeroscript> — all three status lights green means ready.
-No `start.bat` is needed: the bridge is started hidden by the plugin.
+Three green status lights and a connected `roblox_status` mean you are done.
 
-Manual install instructions are in the [Chinese README](README.md#安装教程).
+### Upgrading from dsh-zeroscript
+
+This plugin used to be called `dsh-zeroscript`. Just run `.\install.ps1` from the new checkout:
+it renames the old dependency and bundle entry, rewrites the old loader/override entries in
+`cordis.patch.yml` (keeping `config` intact, Open Cloud key included), and replaces the old
+`node_modules` junction. Restart DSH afterwards; `/zeroscript` becomes `/roblox-blender`.
+
+Manual install (patch mode) and the environment-variable / configuration reference are in the
+[Chinese README](README.md#安装教程).
 
 ### Uninstall
 
@@ -113,7 +134,8 @@ Manual install instructions are in the [Chinese README](README.md#安装教程).
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
-Removes the patch entry and the junction (with a backup). Your plugin folder and ZeroScript are untouched.
+Removes the dependency/bundle entry and the patch entry (both old and new ids) plus the junction.
+Your plugin folder and ZeroScript itself are untouched.
 
 ---
 
@@ -129,7 +151,7 @@ Just ask the agent, e.g.:
 
 > Screenshot this model so we can check the lighting.
 
-Console (tools + status): <http://127.0.0.1:19387/zeroscript>
+Console (tools + status): <http://127.0.0.1:62108/roblox-blender>
 
 ---
 
@@ -157,7 +179,7 @@ Set under the patch entry's `config:` (see `cordis.patch.example.yml`):
 - `logs/startup.log` is written at module load time — it is the only channel that survives
   every failure mode. A loader entry showing `active` does **not** prove the plugin runs.
 - `node tools/verify-detect.mjs 17613` runs the detection ladder outside DSH.
-- `curl http://127.0.0.1:19387/zeroscript/api/host` shows mounted services and the client module graph.
+- `curl http://127.0.0.1:62108/roblox-blender/api/host` shows mounted services and the client module graph.
 - Multiple Studios open? Every Studio tool then needs `studio_id`; list them with
   `roblox_list_roblox_studios`.
 - After changing `lib/`, bump `?m=N` in the patch entry; if DSH's HMR queue is stuck, restart DSH.
@@ -166,8 +188,8 @@ Set under the patch entry's `config:` (see `cordis.patch.example.yml`):
 
 ## Verified environment
 
-Windows 11 (10.0.26200) · DSH 0.2.0-rc.2 · Node v24.18.1 (bundled) · ZeroScript-Free 1.5.5 ·
-Python 3.11.0 + websockets 17.0.1 · Roblox Studio with 28 MCP tools.
+Windows 11 (10.0.26200) · DSH 0.2.0-rc.2 · Node v24.21.0 (bundled) · ZeroScript-Free 1.5.5 ·
+Python 3.11.0 + websockets 17.0.1 · Roblox Studio with 38 MCP tools.
 Real calls verified (`get_studio_state`, `list_roblox_studios`, `execute_luau`), plus hidden
 auto-start and a 33 s crash-healing test.
 

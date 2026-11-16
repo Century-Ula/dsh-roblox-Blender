@@ -1,4 +1,4 @@
-# dsh-zeroscript — DSH bundle layer
+# dsh-roblox-blender — DSH bundle layer
 #
 # This file makes the package installable as a DSH profile bundle
 # (`dsh.bundle.patch` in package.json). The bundle manager adds the package to a
@@ -8,6 +8,6 @@
 # Users who install via install.ps1 (profile patch entry) must NOT also enable
 # this bundle: two entries would register the plugin twice.
 - insert:
-    - id: dsh-zeroscript
-      name: dsh-zeroscript
+    - id: dsh-roblox-blender
+      name: dsh-roblox-blender
       config: {}

@@ -1,8 +1,29 @@
 # Changelog
 
-All notable changes to **dsh-zeroscript** are documented here.
+All notable changes to **dsh-roblox-Blender** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
+
+## [1.3.0] — 2026-11-16
+
+### Changed
+
+- **Renamed to `dsh-roblox-Blender`.** Repository, package name, plugin id, HTTP routes,
+  sidebar panel and web console all follow the new name; the old `dsh-zeroscript` /
+  `/zeroscript` paths are gone. `install.ps1` migrates existing installs automatically
+  (dependency, `dsh.profile.bundles`, patch entries, junction) and keeps `config` untouched.
+- **Installer now defaults to bundle mode** when the profile supports it
+  (`dsh.profile.bundles`), so the plugin shows up in the DSH plugin manager; patch mode remains
+  as a fallback (`-Mode patch`). `uninstall.ps1` cleans both old and new ids.
+- The sidebar panel and console are branded **Roblox & Blender**; the console lost a hard-coded
+  `127.0.0.1:19387` link that broke whenever DSH picked another port.
+- Version bumped to `1.3.0`.
+
+### Added
+
+- `tools/profile-config.mjs`: dependency-free helper that edits a profile's
+  `package.json` / `dsh.profile.bundles`, used by both installers; covered by
+  `tests/profile-config.test.mjs`.
 
 ## [1.2.1] — 2026-11-13
 

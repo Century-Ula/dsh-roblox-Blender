@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# probe_bridge.py - read-only reconnaissance of a running ZeroScript bridge.
+# probe_bridge.py - read-only reconnaissance of a running Roblox bridge.
 #
 # Connects to ws://127.0.0.1:<port>, asks for the aggregated MCP tool list and
 # prints the exact tool names + JSON Schemas. Writes nothing to the bridge.

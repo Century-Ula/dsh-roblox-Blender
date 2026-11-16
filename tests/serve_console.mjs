@@ -6,13 +6,13 @@
  *   node tests/serve_console.mjs [port]
  */
 import http from 'node:http'
-import { ZeroScriptBridge } from '../lib/bridge.js'
+import { RobloxBridge } from '../lib/bridge.js'
 import { createConsoleRoutes } from '../lib/routes.js'
 import { ensureBridgeRunning, findBridgeScript } from '../lib/launcher.js'
 
 const port = Number(process.argv[2]) || 17890
 
-const bridge = new ZeroScriptBridge({ port: 17613, log: (m) => console.log(`  · ${m}`) })
+const bridge = new RobloxBridge({ port: 17613, log: (m) => console.log(`  · ${m}`) })
 const handler = createConsoleRoutes({
   bridge,
   bridgeDir: () => findBridgeScript(),
@@ -31,7 +31,7 @@ const server = http.createServer(async (req, res) => {
   })
   const response = await handler(request)
   if (!response) {
-    res.writeHead(404, { 'content-type': 'text/plain' }).end('not a ZeroScript route')
+    res.writeHead(404, { 'content-type': 'text/plain' }).end('not a roblox-blender route')
     return
   }
   res.writeHead(response.status, Object.fromEntries(response.headers))
@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
 })
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`ZeroScript console dev server: http://127.0.0.1:${port}/zeroscript`)
+  console.log(`Roblox & Blender console dev server: http://127.0.0.1:${port}/roblox-blender`)
   bridge.start()
 })
 

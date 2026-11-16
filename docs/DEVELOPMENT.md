@@ -1,5 +1,7 @@
 # 开发文档
 
+> v1.3.0 起本插件改名为 **dsh-roblox-Blender**（旧名 `dsh-zeroscript`）。安装与升级步骤见 [README](../README.md#安装教程)。
+
 面向想改这个插件的人。用户安装请回到 [README](../README.md)。
 
 ## 1. 它和 DSH 的契约
@@ -8,29 +10,30 @@ DSH 0.2 的第三方 **host 插件**有两种接法：
 
 | 接法 | 做法 | 本项目 |
 |---|---|---|
-| **profile patch 条目**（推荐，已实测） | 在 `<profile>\cordis.patch.yml` 插入一个 loader 条目，`name` 可以是包名、绝对路径或 `file://` URL | ✅ 已实测（`install.ps1`） |
-| **bundle 组合包** | 包声明 `dsh.bundle.patch`，装进 profile `package.json` 的 `dsh.profile.bundles` | ✅ 自 1.2.0 起声明（`cordis.patch.yml`）；安装路径未在本机实测，两种方式不要同时启用 |
+| **profile patch 条目**（旧版/手动兜底） | 在 `<profile>\cordis.patch.yml` 插入 loader 条目，`name` 可以是包名、绝对路径或 `file://` URL | ✅ 已实测（`install.ps1 -Mode patch`） |
+| **bundle 组合包**（推荐，v1.3.0 起安装脚本默认） | 包声明 `dsh.bundle.patch`，在 profile `package.json` 的 `dependencies` 写 `link:<插件目录>`，并把包名加进 `dsh.profile.bundles` | ✅ 本机实测（`install.ps1 -Mode bundle`，插件出现在「插件管理」） |
 
-本插件为什么优先用 profile patch 条目：
+为什么默认 bundle：
 
-- 插件不是 npm 包，不依赖安装步骤，改代码没有构建；
-- 条目里的 `?m=N` 可以精确控制模块缓存，热重载时整个模块图一起换；
-- bundle 需要 `pnpm add` 和组合包校验，对单机自用插件是多余的一层。
+- 新版 DSH 的「插件管理」只认 bundle 装载，装完用户能看见、能启停；
+- `link:` 依赖让 profile 直接指向插件目录，改代码无需重新安装；
+- patch 条目的 `?m=N` 只在兜底模式使用（bundle 装载自己管理模块缓存）；
+- **两种方式不要同时启用**：同一目录同时被 bundle 和 patch 装载会重复注册工具/路由。
 
 一个条目长这样（完整示例见 [`cordis.patch.example.yml`](../cordis.patch.example.yml)）：
 
 ```yaml
 - insert:
-    - id: zeroscript
-      name: "file:///C:/Tools/dsh-zeroscript/lib/index.js?m=1"
+    - id: roblox-blender
+      name: "file:///C:/Tools/dsh-roblox-blender/lib/index.js?m=1"
       config:
         port: 17613
 ```
 
-插件目录需要以 **junction** 出现在 `<profile>\node_modules\dsh-zeroscript`：
+插件目录需要以 **junction** 出现在 `<profile>\node_modules\dsh-roblox-blender`：
 宿主加载走 `file://` 不依赖它，但 **GUI 客户端半（`client.js`）只有作为包出现在
-客户端模块图里才会被送进浏览器**。`/zeroscript/api/host` 的 `clientModules.rows`
-里能看到 `dsh-zeroscript` 条目，就说明侧栏面板的模块已进图。
+客户端模块图里才会被送进浏览器**。`/roblox-blender/api/host` 的 `clientModules.rows`
+里能看到 `dsh-roblox-blender` 条目，就说明侧栏面板的模块已进图。
 
 ### 模块缓存与热重载
 
@@ -103,7 +106,7 @@ additionalProperties / items / enum / const` + 注解）。`lib/tools.js` 的 `n
 ## 3. 测试
 
 ```powershell
-npm test             # 离线：detect / client / multiserver / robloxUpload / launcher
+npm test             # 离线：detect / client / multiserver / robloxUpload / launcher / profile-config
 npm run test:live    # 需要真实 Bridge + 真实 Studio：bridge / routes
 npm run verify:detect  # 直接对 Bridge 跑一遍检测阶梯
 ```
@@ -124,17 +127,19 @@ npm run verify:detect  # 直接对 Bridge 跑一遍检测阶梯
 | `lib/routes.js` / `adapt.js` | 控制台 HTTP API（纯 WHATWG，可离线测） |
 | `lib/dcc.js` / `robloxUpload.js` | 可选：无头建模与 Open Cloud 上传 |
 | `lib/client.js` / `lib/web/` | 客户端面板与控制台网页 |
+| `tools/profile-config.mjs` | 无依赖的 profile 助手：读写 `dependencies` 与 `dsh.profile.bundles`（bundle 模式的安装/卸载/旧名迁移共用） |
+| `install.ps1` / `uninstall.ps1` | 自动识别 bundle / patch 两种装载方式；幂等安装、迁移旧版 `dsh-zeroscript` 条目、卸载新旧两种 id |
 
 ## 5. 发布流程（维护者）
 
-仓库已发布：<https://github.com/Century-Ula/dsh-zeroscript>
+仓库已发布：<https://github.com/Century-Ula/dsh-roblox-blender>
 （首次发布是用 GitHub Git Data API 直接写入的：blobs → tree → commit → `refs/heads/main`，
 因为发布机上没有 git 且 GitHub 只经透明代理可达；效果与一次 `git push` 相同。）
 
 本机装好 git 之后，日常更新用标准流程：
 
 ```powershell
-git clone https://github.com/Century-Ula/dsh-zeroscript.git
+git clone https://github.com/Century-Ula/dsh-roblox-blender.git
 # 改代码 / 文档 ...
 git add .
 git commit -m "fix: ..."
@@ -150,10 +155,6 @@ git push
 2. 重新打包（发布包只包含仓库里已有的文件，`node_modules/`、`logs/`、`dcc-output/` 除外）；
 3. `POST /repos/<owner>/<repo>/releases`，`tag_name=vX.Y.Z`；
 4. 把 zip 传到 release asset（`uploads.github.com`），并确认下载链接可用。
-5. **Release 正文用 UTF-8 字节发送**：PowerShell 5.1 的 `Invoke-RestMethod` 会把 `-Body` 字符串
-   按 ANSI 编码，中文会全部变成 `?`（v1.1.0–v1.2.1 就踩过，已手修复）。写成
-   `$bytes = [Text.Encoding]::UTF8.GetBytes($json)` 再作为 `-Body`，或改用
-   `curl --data-binary @body.json`。提交文件本身不受影响（走 base64 blob）。
 
 发布前检查：
 
@@ -162,8 +163,17 @@ git push
 3. 版本号与 `CHANGELOG.md` 对齐；
 4. 在干净机器上按 README 走一遍安装（`.\install.ps1 -DryRun` → 真装 → 重启 DSH → `roblox_status`）。
 
-建议的仓库信息（v1.1.0 发布时已设置）：
+建议的仓库信息（v1.3.0 起）：
 
-- About：`Drive Roblox Studio from DeepSeek Harness — ZeroScript bridge as a DSH plugin`
-- Topics：`dsh`, `deepseek-harness`, `roblox`, `roblox-studio`, `mcp`, `ai-agent`, `luau`
-- Release：tag `v1.1.0`，附件 `dsh-zeroscript-1.1.0.zip`
+- About：`Drive Roblox Studio and Blender / 3ds Max from the DeepSeek Harness agent — the ZeroScript-Free bridge as a DSH plugin`
+- Topics：`ai-agent`, `deepseek`, `deepseek-harness`, `dsh`, `dsh-plugin`, `luau`, `mcp`, `roblox`, `roblox-studio`, `blender`
+- Release：tag `v1.3.0`，附件 `dsh-roblox-blender-1.3.0.zip` 与 3 张截图（`console-live.png` / `console-detection.png` / `studio_capture.png`）
+
+> v1.1.0–v1.2.1 的 Release 仍指向旧仓库名与旧附件名；GitHub 会 302 到新仓库，旧 tag 与附件保持可下载。
+
+## 6. Windows 脚本与迁移注意
+
+- `install.ps1` / `uninstall.ps1` 含中文，必须存成 **UTF-8 with BOM**。用编辑工具（包括本仓库开发时用的 `write`/`edit`）改写后 BOM 容易丢失，PowerShell 5.1 会解析崩溃，报出**行号错位**的 `Missing closing '}'` 一类错误；改完补 BOM 再跑 `powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun` 验证。
+- 安装器逻辑（`tools/profile-config.mjs` + `cordis.patch.yml` 文本迁移）用 `_tmp/fixtures` 下的四个 profile fixture 做离线回归：bundle + 旧覆盖条目、bundle + 旧 insert loader、旧式纯 patch、`[]` 占位。至少跑：`node tests/profile-config.test.mjs`，以及 fixture 上的安装 / 幂等重装 / 卸载 / 往返。
+- patch 文件迁移规则：insert 块内的 loader 条目在 bundle 模式下转成**顶层 config 覆盖**（保留 `config`），在 patch 模式下改 id 并递增 `?m=N`；旧顶层覆盖条目 id 改成新名；顶层占位 `[]` 会被丢弃，最终没有条目时补回 `[]`；整块删除时块头用 `RemoveRange` 回退。
+- 旧版迁移必须保留用户配置：覆盖条目里的 `openCloudKey` / `creatorUserId` 等键不得丢，迁移前后 diff 一次 patch 文件。

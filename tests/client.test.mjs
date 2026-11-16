@@ -76,7 +76,7 @@ try {
 }
 
 check('bundle calls window.__ModuleLoader__.load', captured !== null)
-check('module id is the package name', captured?.id === 'dsh-zeroscript', captured?.id)
+check('module id is the package name', captured?.id === 'dsh-roblox-blender', captured?.id)
 check('factory is a function', typeof captured?.factory === 'function')
 
 const exportsObject = captured.factory(requireStub)
@@ -112,7 +112,7 @@ check('installs a style element', styleNodes.length === 1)
 
 const glyph = registered.find((r) => r.options.name === 'sidebar.panellist')
 check('claims a sidebar.panellist entry', Boolean(glyph))
-check('sidebar entry id is "zeroscript"', glyph?.options.id === 'zeroscript', glyph?.options.id)
+check('sidebar entry id is "roblox-blender"', glyph?.options.id === 'roblox-blender', glyph?.options.id)
 check('sidebar entry has a label', typeof glyph?.options.label === 'string' && glyph.options.label.length > 0, glyph?.options.label)
 check('sidebar entry has a numeric order', Number.isFinite(glyph?.options.order), String(glyph?.options.order))
 check('sidebar component is renderable', typeof glyph?.component === 'function')

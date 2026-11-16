@@ -9,8 +9,8 @@
 # profile 的 cordis.patch.yml 是「YAML 顶层数组」，所以下面这段是数组的一项。
 # 如果文件里只有 []，先用这段替换掉 []。
 - insert:
-    - id: zeroscript
-      name: "file:///C:/path/to/dsh-zeroscript/lib/index.js?m=1"
+    - id: roblox-blender
+      name: "file:///C:/path/to/dsh-roblox-blender/lib/index.js?m=1"
       config:
         # Bridge 端口，对应 ZeroScript 的 ZS_BRIDGE_PORT。
         port: 17613

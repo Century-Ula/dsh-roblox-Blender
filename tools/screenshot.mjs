@@ -119,6 +119,18 @@ await send('Emulation.setDeviceMetricsOverride', {
 await send('Page.navigate', { url })
 await sleep(Number(process.env.SHOT_SETTLE_MS || 3500))
 
+// Optional: click something before the shot (e.g. the console's "detect" button),
+// so the screenshot captures the resulting state rather than the idle page.
+const clickSelector = process.env.SHOT_CLICK
+if (clickSelector) {
+  const clicked = await send('Runtime.evaluate', {
+    expression: `(() => { const el = document.querySelector(${JSON.stringify(clickSelector)}); if (!el) return 'missing'; el.click(); return 'clicked' })()`,
+    returnByValue: true,
+  })
+  console.error(`click ${clickSelector}: ${clicked.result?.value}`)
+  await sleep(Number(process.env.SHOT_AFTER_CLICK_MS || 1500))
+}
+
 const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
 writeFileSync(out, Buffer.from(data, 'base64'))
 console.error(`wrote ${out}`)

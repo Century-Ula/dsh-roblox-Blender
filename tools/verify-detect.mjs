@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Live check of lib/detect.js against a running ZeroScript bridge + Studio.
+ * Live check of lib/detect.js against a running Roblox bridge + Studio.
  *
  * Read-only: runs the same verification ladder the plugin runs (list the
  * attached Studios, then read one Studio's state) and prints the verdict.
@@ -8,11 +8,11 @@
  *
  *   node tools/verify-detect.mjs [port]
  */
-import { ZeroScriptBridge } from '../lib/bridge.js'
+import { RobloxBridge } from '../lib/bridge.js'
 import { StudioDetector } from '../lib/detect.js'
 
 const port = Number(process.argv[2]) || 17613
-const bridge = new ZeroScriptBridge({
+const bridge = new RobloxBridge({
   port,
   log: (m) => console.log(`  · ${m}`),
   logError: (m) => console.log(`  ! ${m}`),

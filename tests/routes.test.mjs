@@ -4,12 +4,12 @@
  *
  * Boots a throwaway node:http server on a free loopback port, mounts the same
  * handlers index.js hands to ctx.webServer, and exercises every route against
- * the *real* ZeroScript bridge.
+ * the *real* Roblox bridge.
  *
  *   node tests/routes.test.mjs
  */
 import http from 'node:http'
-import { ZeroScriptBridge } from '../lib/bridge.js'
+import { RobloxBridge } from '../lib/bridge.js'
 import { StudioDetector } from '../lib/detect.js'
 import { createConsoleRoutes } from '../lib/routes.js'
 
@@ -25,7 +25,7 @@ const requireStudio = (label, why) => {
   console.log(`[SKIP] ${label}  ${why}`)
 }
 
-const bridge = new ZeroScriptBridge({ port: 17613, log: () => {}, logError: (m) => console.log(`  ! ${m}`), statusPollMs: 0 })
+const bridge = new RobloxBridge({ port: 17613, log: () => {}, logError: (m) => console.log(`  ! ${m}`), statusPollMs: 0 })
 const detector = new StudioDetector({ bridge, intervalMs: 0, verify: true, log: () => {} })
 const handler = createConsoleRoutes({
   bridge,
@@ -74,18 +74,18 @@ await new Promise((resolve) => {
 check('bridge connected for the test', bridge.isOpen)
 
 try {
-  const page = await request('/zeroscript')
+  const page = await request('/roblox-blender')
   const html = await page.text()
-  check('GET /zeroscript serves the console page', page.status === 200 && html.includes('ZeroScript 控制台'))
-  check('console page references its own assets', html.includes('/zeroscript/console.css') && html.includes('/zeroscript/console.js'))
+  check('GET /roblox-blender serves the console page', page.status === 200 && html.includes('Roblox & Blender 控制台'))
+  check('console page references its own assets', html.includes('/roblox-blender/console.css') && html.includes('/roblox-blender/console.js'))
 
-  const css = await request('/zeroscript/console.css')
+  const css = await request('/roblox-blender/console.css')
   check('GET console.css', css.status === 200 && (await css.text()).includes('--accent'))
 
-  const js = await request('/zeroscript/console.js')
+  const js = await request('/roblox-blender/console.js')
   check('GET console.js', js.status === 200 && (await js.text()).includes('renderStatus'))
 
-  const status = await (await request('/zeroscript/api/status')).json()
+  const status = await (await request('/roblox-blender/api/status')).json()
   check('GET api/status reports bridge connected', status.ok === true && status.bridge.connected === true)
   const studioReady = status.status?.studio === true
   if (studioReady) check('GET api/status reports live Studio', true, 'place loaded')
@@ -101,7 +101,7 @@ try {
     `${status.detection.verdict} with bridge.connected=${status.bridge.connected}`,
   )
 
-  const detect = await (await request('/zeroscript/api/detect')).json()
+  const detect = await (await request('/roblox-blender/api/detect')).json()
   check('GET api/detect returns a verdict', detect.ok === true && Boolean(detect.detection?.verdict), detect.detection?.verdict)
   check(
     'the verdict agrees with the layers it reports',
@@ -115,7 +115,7 @@ try {
   )
   check('api/detect returns the full tool catalog, not the compact index', detect.tools.every((t) => t.name && t.inputSchema))
 
-  const tools = await (await request('/zeroscript/api/tools')).json()
+  const tools = await (await request('/roblox-blender/api/tools')).json()
   // The exact count depends on whether Studio is attached (the MCP proxy
   // advertises a few tools only with a live Studio), so assert the contract.
   check('GET api/tools returns the catalog', tools.ok === true && tools.tools.length > 0, `${tools.tools.length} tool(s)`)
@@ -125,7 +125,7 @@ try {
   // requires an explicit studio_id. Resolve one the same way the agent would,
   // so this case tests the API and not the user's window layout.
   const studioList = await (
-    await request('/zeroscript/api/call', {
+    await request('/roblox-blender/api/call', {
       method: 'POST',
       body: JSON.stringify({ name: 'list_roblox_studios', arguments: {} }),
     })
@@ -138,7 +138,7 @@ try {
   }
 
   const good = await (
-    await request('/zeroscript/api/call', {
+    await request('/roblox-blender/api/call', {
       method: 'POST',
       body: JSON.stringify({
         name: 'get_studio_state',
@@ -153,23 +153,23 @@ try {
   }
 
   const bad = await (
-    await request('/zeroscript/api/call', { method: 'POST', body: JSON.stringify({ name: 'nope_not_real', arguments: {} }) })
+    await request('/roblox-blender/api/call', { method: 'POST', body: JSON.stringify({ name: 'nope_not_real', arguments: {} }) })
   ).json()
   check('POST api/call surfaces a tool failure without a 500', bad.ok === false && typeof bad.error === 'string', bad.error)
 
-  const missing = await request('/zeroscript/api/call', { method: 'POST', body: JSON.stringify({}) })
+  const missing = await request('/roblox-blender/api/call', { method: 'POST', body: JSON.stringify({}) })
   check('POST api/call rejects a missing name', missing.status === 400)
 
-  const launch = await (await request('/zeroscript/api/launch', { method: 'POST' })).json()
+  const launch = await (await request('/roblox-blender/api/launch', { method: 'POST' })).json()
   check('POST api/launch is idempotent when the port is busy', launch.ok === true && launch.reason === 'already-running')
 
-  const reconnect = await (await request('/zeroscript/api/reconnect', { method: 'POST' })).json()
+  const reconnect = await (await request('/roblox-blender/api/reconnect', { method: 'POST' })).json()
   check('POST api/reconnect acks', reconnect.ok === true)
 
-  const unknown = await request('/zeroscript/api/nope')
+  const unknown = await request('/roblox-blender/api/nope')
   check('unknown API route returns 404 JSON', unknown.status === 404)
 
-  const sse = await request('/zeroscript/api/events')
+  const sse = await request('/roblox-blender/api/events')
   check('GET api/events is an SSE stream', sse.status === 200 && (sse.headers.get('content-type') || '').includes('text/event-stream'))
   const reader = sse.body.getReader()
   const first = new TextDecoder().decode((await reader.read()).value)

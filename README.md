@@ -1,14 +1,14 @@
-# ZeroScript for DeepSeek Harness
+# Roblox & Blender for DeepSeek Harness
 
 > 把 [ZeroScript-Free](https://github.com/sebattfg/ZeroScript-Free) 的本地 Bridge 接进 **DeepSeek Harness（DSH）**：
 > DSH 里的 Agent 直接读写脚本、执行 Luau、操作你的 Roblox Studio。
 > **没有浏览器扩展、没有聊天网页、没有需要一直开着的黑窗口。**
 
-> 仓库：<https://github.com/Century-Ula/dsh-zeroscript> ·
-> 下载（Release ZIP）：<https://github.com/Century-Ula/dsh-zeroscript/releases/latest> ·
-> 问题反馈：<https://github.com/Century-Ula/dsh-zeroscript/issues>
+> 仓库：<https://github.com/Century-Ula/dsh-roblox-Blender> ·
+> 下载（Release ZIP）：<https://github.com/Century-Ula/dsh-roblox-Blender/releases/latest> ·
+> 问题反馈：<https://github.com/Century-Ula/dsh-roblox-Blender/issues>
 
-![ZeroScript 控制台](https://github.com/Century-Ula/dsh-zeroscript/releases/download/v1.2.1/console-live.png)
+![Roblox & Blender 控制台](https://github.com/Century-Ula/dsh-roblox-Blender/releases/download/v1.3.0/console-live.png)
 
 <p align="center">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
@@ -62,8 +62,8 @@ AI 聊天网页（ChatGPT / DeepSeek / Gemini …）
 ```
 DSH Agent ──▶ 本插件 ──ws://127.0.0.1:17613──▶ bridge.py ──▶ Studio MCP ──▶ Roblox Studio
                 │
-                ├─ 28+ 个 Studio 能力注册为 DSH 工具
-                ├─ /zeroscript        独立控制台网页
+                ├─ 30+ 个 Studio 能力注册为 DSH 工具
+                ├─ /roblox-blender        独立控制台网页
                 └─ 侧栏图标 + 主面板    DSH GUI 内
 ```
 
@@ -76,9 +76,9 @@ DSH Agent ──▶ 本插件 ──ws://127.0.0.1:17613──▶ bridge.py ─�
 
 | 能力 | 说明 |
 |---|---|
-| **28+ 个 Studio 工具** | 读写脚本、执行 Luau、搜索场景树、检查实例、启停 Play、截图、搜索/插入资产、生成网格/材质…… 全部以 `roblox_*` 注册为 DSH 工具 |
+| **30+ 个 Studio 工具** | 读写脚本、执行 Luau、搜索场景树、检查实例、启停 Play、截图、搜索/插入资产、生成网格/材质…… 全部以 `roblox_*` 注册为 DSH 工具 |
 | **3 个常驻工具** | `roblox_status`（连通性诊断）、`roblox_list_tools`、`roblox_call`（按原始名调用任意 Studio 工具，逃生舱） |
-| **控制台网页** | `http://127.0.0.1:19387/zeroscript`：状态灯、工具目录、参数表单、调用记录、截图内联显示 |
+| **控制台网页** | `http://127.0.0.1:62108/roblox-blender`：状态灯、工具目录、参数表单、调用记录、截图内联显示 |
 | **DSH 侧栏面板** | 同一套 API 的 GUI 面板，刷新页面后出现在左侧栏 |
 | **隐藏启动** | Bridge 由插件自动拉起，**无任何可见控制台窗口** |
 | **崩溃自愈** | Bridge 掉线约 15 秒后自动重启，实测 33 秒恢复并重连 Studio |
@@ -139,84 +139,103 @@ lib/
 
 ## 安装教程
 
-### 0. 取得两样东西
+> 安装全部发生在 DSH 的**配置层**：插件本体留在你克隆/解压的目录里，不需要构建，也不需要把任何文件拷进 DSH 安装目录。
 
-1. **本插件**：`git clone` 或下载 ZIP 解压，例如 `C:\Tools\dsh-zeroscript`。
-2. **ZeroScript-Free 1.5.5**：从 Releases 下载 ZIP 解压，例如 `D:\下载\文件\ZeroScript-Free-1.5.5`。
-   插件会自动搜索并选用版本最新的那份（`~/Downloads`、`~/Desktop`、`D:\下载\文件` 等），
-   找不到时也可以手动指定 `bridgeDir`。
+### 0. 先准备好三样东西
 
-### 1. 安装插件
+| 需要 | 说明 |
+|---|---|
+| **DSH** | 0.2.0-rc.2 桌面版（自带 Node，不需要另外安装 Node.js） |
+| **ZeroScript-Free 1.5.5** | 提供 `bridge.py`，本插件通过它和 Studio 通信 |
+| **插件本体** | 克隆或下载本仓库，例如 `C:\Tools\dsh-roblox-Blender` |
 
-在插件目录里打开 **PowerShell**，运行：
+### 1. 一条命令安装
+
+把 ZeroScript-Free 解压到任意位置即可（`install.ps1` 会去 `~/Downloads`、`~/Desktop`、`D:\下载\文件` 等常见目录自动找，也认 `ZS_BRIDGE_DIR` 和配置里的 `bridgeDir`）。然后在本仓库目录打开 PowerShell：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-脚本会做两件事（都是 DSH 官方支持的第三方插件接法）：
+`install.ps1` 会自动判断你这台 DSH 的装载方式，并做对应的事：
 
-1. 把插件目录以 junction 链接到
-   `%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-zeroscript`
-   （GUI 侧栏面板靠它进入客户端模块图）；
-2. 在 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` 里插入 loader 条目，
-   让宿主加载 `lib\index.js`。
+| DSH 装载方式 | `install.ps1` 做的事 |
+|---|---|
+| **bundle 模式**（新版 DSH，默认，插件管理器可见） | ① 在 `%USERPROFILE%\.dsh\profiles\<profile>\package.json` 的 `dependencies` 写入 `"dsh-roblox-blender": "link:C:/Tools/dsh-roblox-Blender"`；② 把 `dsh-roblox-blender` 加进 `dsh.profile.bundles`；③ 在 profile 的 `node_modules\` 下建指向插件目录的目录链接。装完插件会出现在 DSH 的「插件管理」里 |
+| **patch 模式**（旧版 DSH / 手动装载） | 在 `<profile>\cordis.patch.yml` 插入 loader 条目：`- id: roblox-blender`、`name: file:///.../lib/index.js?m=N` |
 
-脚本是**幂等**的：重复运行只会把条目的缓存串 `?m=N` 递增（用于热重载），
-不会重复插入，也不会改动你已有的 `config`（Open Cloud key 等）；改动 patch 前会备份。
+两种方式都**幂等**：重复运行只更新需要改的字段和 `?m=N` 缓存串，不会覆盖你已经写好的 `config`（Open Cloud key 等），改 `cordis.patch.yml` 前会备份。
 
-常用参数：
+可选参数：
 
 ```powershell
-.\install.ps1 -DryRun              # 只打印将要改什么，不写文件
-.\install.ps1 -Profile desktop     # 指定 profile（默认 desktop）
-.\install.ps1 -SkipLink            # 只改 patch，不建 node_modules 链接
+.\install.ps1 -DryRun            # 只预览将做的改动，不写任何文件
+.\install.ps1 -Mode bundle       # 强制 bundle 模式（或 -Mode patch）
+.\install.ps1 -Profile desktop   # 多 profile 时指定
+.\install.ps1 -SkipLink          # 不建 node_modules 目录链接（自己管理时用）
 ```
 
 ### 2. 重启 DSH
 
-loader 只在启动时装载插件（patch 变更在部分 profile 里可热应用，但不保证）。
-**重启 DeepSeek Harness**，然后回到 DSH 页面按一次 **F5** 刷新。
-
-重启后不需要再双击任何 `start.bat`：Bridge 由插件在后台以隐藏窗口方式拉起。
+关掉 DSH 再打开（托盘退出或任务管理器结束都行）。插件代码只在进程启动时加载，**刷新页面不算重载**。
 
 ### 3. 验证
 
-```powershell
-# 插件是否加载（应返回 JSON，含 startupError: null）
-curl http://127.0.0.1:19387/zeroscript-version
+插件启动后会自己在后台以隐藏窗口拉起 `bridge.py`（不需要 `start.bat`，也不会出现黑窗口）。打开 DSH 侧栏底部的 **Roblox+Blender** 图标，或直接访问控制台（端口以你 DSH 窗口的地址为准，`install.ps1` 结束时会打印）：
 
-# Bridge / Studio 状态（应返回 health：mcpAlive / studio 均为 true）
-curl http://127.0.0.1:19387/zeroscript/api/status
+```powershell
+curl http://127.0.0.1:62108/roblox-blender-version    # 插件版本、pid、startupError、已注册路由
+curl http://127.0.0.1:62108/roblox-blender/api/status # Bridge / Studio / 工具状态
 ```
 
-控制台网页：**<http://127.0.0.1:19387/zeroscript>** —— 三个状态灯全绿即可用。
-也可以在对话里让 Agent 调一次 `roblox_status` 自检。
+三个状态灯变绿、Agent 调用 `roblox_status` 显示已连接，就装好了。
 
-### 方式 B：作为 DSH 组合包（bundle）安装
+### 从旧版升级（dsh-zeroscript 命名）
 
-仓库同时按 DSH 的 bundle 规范声明了 `dsh.bundle.patch`（见 `cordis.patch.yml`）。
-如果你的 DSH 版本提供组合包/插件市场安装（0.2 的 `dsh-plugin-manager`），
-可以直接把本仓库/本包添加为组合包，由插件管理器拉起。
+本插件曾用名 `dsh-zeroscript`。老用户不用手动折腾：
 
-> ⚠️ **`install.ps1` 与 bundle 安装二选一**，同时启用会注册两份插件。
-> 这条打包声明同时让本插件能被 DSH 插件目录/索引正常识别；
-> `install.ps1` 仍是本仓库文档中最稳妥的安装路径。
+1. 用新名字的仓库/目录替换旧目录（`git remote set-url origin` 或重新下载都可以）；
+2. 在新目录运行一次 `.\install.ps1` —— 脚本会自动迁移：
+   - `package.json` 里的旧依赖 `dsh-zeroscript` 改名；
+   - `dsh.profile.bundles` 里的旧条目改名（不会留下两条）；
+   - `cordis.patch.yml` 里的旧 loader 条目 / 覆盖条目换成新 id，**`config` 原样保留**（含 Open Cloud key）；
+   - 旧的 `node_modules\dsh-zeroscript` 目录链接换成新名字；
+3. 重启 DSH。旧路径 `/zeroscript` 变为 `/roblox-blender`，侧栏图标名变为 **Roblox+Blender**。
 
-### 手动安装（不想跑脚本）
+### 方式 B：作为 bundle 安装（不用 install.ps1）
 
-1. 建 junction：
+想用「插件管理」面板或分发给团队时，等价于手动做 bundle 模式的三步：
 
-   ```powershell
-   New-Item -ItemType Junction `
-     -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-zeroscript" `
-     -Target "C:\Tools\dsh-zeroscript"
-   ```
+1. 把仓库放进任意目录，例如 `C:\Tools\dsh-roblox-Blender`；
+2. 在 `<profile>\package.json` 的 `dependencies` 加 `"dsh-roblox-blender": "link:C:/Tools/dsh-roblox-Blender"`，并把 `"dsh-roblox-blender"` 加进 `dsh.profile.bundles`；
+3. 建 `<profile>\node_modules\dsh-roblox-blender` → 插件目录的 Windows 目录链接（junction）；
+4. 重启 DSH，插件出现在「插件管理」。
 
-2. 把 [`cordis.patch.example.yml`](cordis.patch.example.yml) 里那一段追加到
-   `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`（顶层数组的一项），
-   路径改成你的插件目录。
-3. 重启 DSH。
+`install.ps1 -Mode bundle` 做的就是这三步，建议直接用。
+
+### 手动安装（patch 模式）
+
+不想跑脚本时，手动建目录链接再把 loader 条目写进 `cordis.patch.yml`：
+
+```powershell
+$profileDir = "$env:USERPROFILE\.dsh\profiles\desktop"
+New-Item -ItemType Junction -Path "$profileDir\node_modules\dsh-roblox-blender" -Target "C:\Tools\dsh-roblox-Blender"
+```
+
+```yaml
+- insert:
+    - id: roblox-blender
+      name: "file:///C:/Tools/dsh-roblox-Blender/lib/index.js?m=1"
+```
+
+重启 DSH。要自定义配置时，在同文件加一个顶层覆盖条目：
+
+```yaml
+- id: roblox-blender
+  config:
+    port: 17613
+    openCloudKey: "..."
+```
 
 ### 卸载
 
@@ -224,8 +243,7 @@ curl http://127.0.0.1:19387/zeroscript/api/status
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
-删除 patch 条目和 node_modules 链接（有备份），**不会**删除插件目录，也**不会**动 ZeroScript 本体。
-之后重启 DSH 即不再加载。
+会移除依赖/bundle 条目和 patch 条目（新、旧 id 都清），并删除 `node_modules` 目录链接；**不会**删你的插件目录，也不会动 ZeroScript-Free 本体。`-KeepLegacy` 只清新名字、`-KeepLink` 保留链接、`-DryRun` 预览。
 
 ---
 
@@ -255,17 +273,17 @@ Agent 会自己选择 `roblox_execute_luau`、`roblox_script_read`、`roblox_scr
 
 ### 独立控制台网页
 
-浏览器打开 **<http://127.0.0.1:19387/zeroscript>**：
+浏览器打开 **<http://127.0.0.1:62108/roblox-blender>**：
 
 - 顶部状态灯：Bridge / Studio / MCP，右侧显示工具数量；
-- 左侧 28+ 个工具（带中文说明）+ 搜索；
+- 左侧 30+ 个工具（带中文说明）+ 搜索；
 - 中间按 schema 自动生成参数表单，或切 `JSON` 手写参数，`Ctrl/⌘+Enter` 执行；
 - 右侧调用记录；截图会直接内联显示；
 - 顶部还有 `检测 Studio`、`刷新工具`、`启动 Bridge`、`重连` 等诊断按钮。
 
 ### DSH 侧栏面板
 
-刷新 DSH 页面后，左侧栏底部出现 **ZeroScript** 图标，点开是同一套状态灯、工具列表和执行台。
+刷新 DSH 页面后，左侧栏底部出现 **Roblox+Blender** 图标，点开是同一套状态灯、工具列表和执行台。
 两条 UI 走同一套 HTTP API，结果永远一致。
 
 ---
@@ -305,7 +323,7 @@ setx ROBLOX_CREATOR_USER_ID  "你的用户 ID"
 
 `roblox_status` · `roblox_list_tools` · `roblox_call`
 
-### Studio 能力（28–30，随 Studio/MCP 版本略有差异）
+### Studio 能力（28–38，随 Studio/MCP 版本略有差异）
 
 ```
 execute_luau            script_read / multi_edit / script_grep / script_search
@@ -386,8 +404,8 @@ DSH 的 Loader 条目显示 `active` **并不代表插件跑起来了**。插件
 --- module load: url=file:///.../lib/index.js?m=5
 --- sibling modules imported
 --- apply() entered
-route ok: exact /zeroscript-version
-route ok: prefix /zeroscript
+route ok: exact /roblox-blender-version
+route ok: prefix /roblox-blender
 --- start() completed, routes={"version":true,"console":true}
 ```
 
@@ -399,8 +417,8 @@ route ok: prefix /zeroscript
 ### 自检接口
 
 ```powershell
-curl http://127.0.0.1:19387/zeroscript-version   # 版本、pid、startupError、已注册路由
-curl http://127.0.0.1:19387/zeroscript/api/host  # 已挂载服务 + 客户端模块图
+curl http://127.0.0.1:62108/roblox-blender-version   # 版本、pid、startupError、已注册路由
+curl http://127.0.0.1:62108/roblox-blender/api/host  # 已挂载服务 + 客户端模块图
 node tools\verify-detect.mjs 17613                # 不经 DSH，直接对 Bridge 跑检测
 ```
 
@@ -411,10 +429,10 @@ node tools\verify-detect.mjs 17613                # 不经 DSH，直接对 Bridg
 | 现象 | 原因 / 处理 |
 |---|---|
 | 工具列表里没有 `roblox_*` | 插件没被装载：看 `logs\startup.log`；确认 patch 条目存在且路径正确；重启 DSH |
-| 控制台/网页 404 | 插件当时没在服务；看 `startup.log`，再查 `/zeroscript-version` |
+| 控制台/网页 404 | 插件当时没在服务；看 `startup.log`，再查 `/roblox-blender-version` |
 | `roblox_status` 说 bridge 离线 | 先看 `logs\startup.log` 里的 `launch (...)` 行：它会写明是 Python 找不到、缺 `websockets`、还是 `bridge.py` 路径不对。需要 **Python 3.9+ 且 `pip install --user websockets`**；装完不用管版本，插件会自动挑一个能用的解释器（也可用 `ZS_PYTHON` 指定） |
 | 状态黄、工具能列出但调用失败 | Studio 没加载 place，或 MCP 开关没打开；点「检测 Studio」看结论 |
-| 面板出现但一直转圈 | 刷新页面；再不行看 `/zeroscript/api/status` 是否 200 |
+| 面板出现但一直转圈 | 刷新页面；再不行看 `/roblox-blender/api/status` 是否 200 |
 | 多开 Studio 时调用报缺 `studio_id` | 先 `roblox_list_roblox_studios`，再带 `studio_id` |
 | 改了插件代码没生效 | patch 条目 `?m=N` 递增；HMR 队列卡住时重启 DSH |
 
@@ -439,10 +457,10 @@ node tools\verify-detect.mjs 17613                # 不经 DSH，直接对 Bridg
 |---|---|
 | 系统 | Windows 11 (10.0.26200) |
 | DSH | 0.2.0-rc.2（Electron 桌面版，profile `desktop`） |
-| Node（DSH 内置） | v24.18.1 |
+| Node（DSH 内置） | v24.21.0 |
 | ZeroScript-Free | 1.5.5 |
 | Python | 3.11.0 + websockets 17.0.1 |
-| Roblox Studio | 内置 MCP，28 个工具 |
+| Roblox Studio | 内置 MCP，38 个工具 |
 | 实测 | 真实调用 `get_studio_state` / `list_roblox_studios` / `execute_luau`；隐藏启动 + 33 秒自愈；3–5 个 Studio 同开 |
 
 ---
@@ -450,7 +468,7 @@ node tools\verify-detect.mjs 17613                # 不经 DSH，直接对 Bridg
 ## 开发
 
 ```powershell
-npm test             # 离线测试：detect / client / multiserver / robloxUpload / launcher
+npm test             # 离线测试：detect / client / multiserver / robloxUpload / launcher / profile-config
 npm run test:live    # 需要真实 Bridge + Studio：bridge / routes
 npm run verify:detect
 ```
