@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Roblox and Blender">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#131f33"/>
+      <stop offset="1" stop-color="#0a1019"/>
+    </linearGradient>
+    <linearGradient id="cubeTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc07a"/>
+      <stop offset="1" stop-color="#ff9a4d"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e2601b"/>
+      <stop offset="1" stop-color="#c44b0f"/>
+    </linearGradient>
+    <linearGradient id="cubeRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2873a"/>
+      <stop offset="1" stop-color="#e2701f"/>
+    </linearGradient>
+    <linearGradient id="triLine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8cc6ff"/>
+      <stop offset="1" stop-color="#3d8bf2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="9" y="9" width="110" height="110" rx="22" fill="none" stroke="#27405e" stroke-width="2"/>
+  <polygon points="22,50 42,40 62,50 42,60" fill="url(#cubeTop)"/>
+  <polygon points="22,50 42,60 42,88 22,78" fill="url(#cubeLeft)"/>
+  <polygon points="62,50 42,60 42,88 62,78" fill="url(#cubeRight)"/>
+  <polygon points="66,86 88,34 110,86" fill="none" stroke="url(#triLine)" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="88" cy="64" r="5" fill="#8cc6ff"/>
+</svg>

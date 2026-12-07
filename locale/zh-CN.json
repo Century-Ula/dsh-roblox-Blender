@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Roblox & Blender",
+    "description": "把 DeepSeek Harness 接到 Roblox Studio，并可选接入 Blender / 3ds Max。启用后在对话里调用 roblox_status 等 roblox_* 工具，即可执行 Luau、读写脚本、浏览游戏树、截屏、上传资产；可选的 dcc_* 工具会驱动无头 Blender 或 3ds Max，并把渲染图带回对话。侧栏面板与 /roblox-blender 网页控制台可查看引擎状态、手动调用任意工具；在「设置 → 插件」中该插件行显示此标题，详情页展示预览图。依赖：本机安装 Roblox Studio 并在 Studio 中启用 MCP（Studio → Assistant AI → Manage MCP Servers → Enable Studio as MCP Server）；Blender 与 3ds Max 可选。不需要 Python，也不需要浏览器扩展。停用后会移除工具、面板与控制台，并结束 StudioMCP 子进程；不会修改你的 Studio 地图或 Blender 文件。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

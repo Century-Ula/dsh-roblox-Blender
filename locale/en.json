@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Roblox & Blender",
+    "description": "Connect DeepSeek Harness to Roblox Studio and, optionally, to Blender or 3ds Max. Enable it, then call roblox_status and the other roblox_* tools from chat to run Luau, read and edit scripts, walk the game tree, capture screenshots, and import assets; the optional dcc_* tools drive headless Blender or 3ds Max and bring renders back into the conversation. The sidebar panel and the /roblox-blender web console show engine state and can call any tool by hand; in Settings → Plugins this row shows the title above and the detail page shows the preview. Requires Roblox Studio installed with its MCP server enabled (Studio → Assistant AI → Manage MCP Servers → Enable Studio as MCP Server); Blender and 3ds Max are optional. No Python or browser extension is needed. Disabling the plugin removes the tools, panel, and console and stops the StudioMCP child process; it does not modify your Studio places or Blender files.",
+    "detail": "docs/DETAIL.md"
+  }
+}

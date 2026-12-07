@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
         从 DeepSeek Harness profile 中卸载 dsh-roblox-Blender。
@@ -17,7 +17,7 @@
         同时清理旧版 dsh-zeroscript / zeroscript 留下的依赖、patch 条目与
         junction（可用 -KeepLegacy 保留）。写 patch 文件前会备份。
 
-        不会删除插件目录，也不会动 ZeroScript-Free 本体。
+        不会删除插件目录，也不会动 Roblox Studio 本体。
 
 .PARAMETER Profile
         profile 名称，默认 desktop。
@@ -79,6 +79,20 @@ function Fail($text) {
 }
 
 function Get-Indent($line) { return ([regex]::Match($line, '^\s*')).Length }
+
+function Test-PatchArray($text) {
+    # DSH 启动时要求 patch 文件是顶层 YAML 数组（- 条目或 []）。
+    if ($null -eq $text) { return $false }
+    foreach ($raw in ($text -replace "`r", '' -split "`n")) {
+        $t = $raw.Trim()
+        if ($t.Length -eq 0 -or $t.StartsWith('#')) { continue }
+        if ($t -eq '---' -or $t -eq '...') { continue }
+        if ($t -eq '[]' -or $t -eq '-' -or $t.StartsWith('- ')) { return $true }
+        if ($t.StartsWith('[') -and $t.EndsWith(']')) { return $true }
+        return $false
+    }
+    return $false
+}
 
 function Get-JunctionTarget($path) {
     if (-not (Test-Path -LiteralPath $path)) { return $null }
@@ -161,6 +175,18 @@ if (-not (Test-Path -LiteralPath $PatchFile)) {
 } else {
     Write-Step "清理 $PatchFile"
     $text = [System.IO.File]::ReadAllText($PatchFile)
+    if (-not ($text.Trim().Length -gt 0)) {
+        # 空文件本身就会让 DSH 启动失败；卸载时顺手补成 []。
+        if (-not $DryRun) {
+            Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')" -Force
+            [System.IO.File]::WriteAllText($PatchFile, "[]`r`n", $Utf8NoBom)
+        }
+        Write-Warn 'patch 文件是空的，已改写为 []（否则 DSH 无法启动）'
+        exit 0
+    }
+    if (-not (Test-PatchArray $text)) {
+        Fail "patch 文件不是顶层 YAML 数组，DSH 目前无法启动：$PatchFile`n请先用备份恢复，或运行：node tools\dsh-patch-doctor.mjs --home <DSH_HOME> --repair"
+    }
     $lines = @($text -split "\r?\n")
     $out = New-Object System.Collections.Generic.List[string]
     $removed = 0
@@ -263,6 +289,10 @@ if (-not (Test-Path -LiteralPath $PatchFile)) {
             Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$stamp" -Force
             Write-Ok "已备份原文件 -> $PatchFile.bak-$stamp"
             [System.IO.File]::WriteAllText($PatchFile, $newText, $Utf8NoBom)
+            if (-not (Test-PatchArray $newText)) {
+                Copy-Item -LiteralPath "$PatchFile.bak-$stamp" -Destination $PatchFile -Force
+                Fail "写出的 patch 不是顶层 YAML 数组，已回滚：$PatchFile"
+            }
             Write-Ok 'patch 已写入'
             $changed = $true
         }

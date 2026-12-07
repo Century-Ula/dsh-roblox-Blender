@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
         把 dsh-roblox-Blender 安装进一个 DeepSeek Harness profile。
@@ -21,7 +21,7 @@
             patch 条目、node_modules junction）；
           - 保留 patch 文件里已有的 config（Open Cloud key 等）；
           - 幂等：重复运行只递增缓存串 ?m=N，不会重复插入；
-          - 自动检查 ZeroScript-Free 的 bridge.py 是否就位。
+          - 自动检查 Roblox Studio 自带的 StudioMCP.exe 是否就位。
 
 .PARAMETER Profile
         profile 名称，默认 desktop。
@@ -96,6 +96,31 @@ function Write-Text($path, $text) {
 
 function Get-Indent($line) { return ([regex]::Match($line, '^\s*')).Length }
 
+function Test-PatchArray($text) {
+    # DSH 启动时会校验 patch 文件：必须是顶层 YAML 数组（- 条目或 []）。
+    # 注释-only / 空文件 / 少了 - 前缀的映射都会让 DSH 直接拒绝启动：
+    #   dsh: patches <file> must be a top-level YAML array of loader patch entries
+    if ($null -eq $text) { return $false }
+    foreach ($raw in ($text -replace "`r", '' -split "`n")) {
+        $t = $raw.Trim()
+        if ($t.Length -eq 0 -or $t.StartsWith('#')) { continue }
+        if ($t -eq '---' -or $t -eq '...') { continue }
+        if ($t -eq '[]' -or $t -eq '-' -or $t.StartsWith('- ')) { return $true }
+        if ($t.StartsWith('[') -and $t.EndsWith(']')) { return $true }
+        return $false
+    }
+    return $false
+}
+
+function Assert-PatchArray($path, $backupPath) {
+    if (Test-PatchArray (Read-Text $path)) { return }
+    if ($backupPath -and (Test-Path -LiteralPath $backupPath)) {
+        Copy-Item -LiteralPath $backupPath -Destination $path -Force
+        Write-Warn "写出的 patch 不是顶层 YAML 数组，已自动回滚到 $backupPath"
+    }
+    Fail "patch 文件不是顶层 YAML 数组，DSH 会拒绝启动：$path`n请检查后重试（原内容见 $path.bak-*）。"
+}
+
 function Get-JunctionTarget($path) {
     if (-not (Test-Path -LiteralPath $path)) { return $null }
     $item = Get-Item -LiteralPath $path -Force
@@ -136,7 +161,7 @@ Write-Host "  目标目录 : $ProfileDir`n"
 
 # ---------------------------------------------------------------- preflight
 if ($env:OS -ne 'Windows_NT') {
-    Fail '本插件的无窗口自动启动依赖 Windows（wscript / bridge.py），目前仅支持 Windows。'
+    Fail '本插件依赖 Windows（wscript 隐藏启动 / StudioMCP.exe），目前仅支持 Windows。'
 }
 if (-not (Test-Path -LiteralPath $ProfileDir)) {
     Fail "找不到 profile 目录：$ProfileDir`n请确认 DSH 已至少启动过一次，或用 -Profile 指定正确的 profile 名。"
@@ -316,7 +341,15 @@ $patchChanged = $false
 $loaderEntryFound = $false
 $lines = @()
 $patchText = Read-Text $PatchFile
-if ($patchText) { $lines = @($patchText -split "\r?\n") }
+# 空文件 / 只剩空白同样不是合法 patch：DSH 会把它解析成 null 并拒绝启动。
+$patchHasContent = ($patchText -and $patchText.Trim().Length -gt 0)
+if ($patchHasContent) {
+    if (-not (Test-PatchArray $patchText)) {
+        # 已有文件本身就不是数组：不要在上面继续做文本手术，先让人看见。
+        Fail "现有 patch 不是顶层 YAML 数组，DSH 目前无法启动：$PatchFile`n请先用备份（$PatchFile.bak-*）恢复，或用 tools\dsh-patch-doctor.mjs --repair 修复后重试。"
+    }
+    $lines = @($patchText -split "\r?\n")
+}
 
 if ($lines.Count -gt 0) {
     Write-Step "更新 $PatchFile"
@@ -452,8 +485,10 @@ if ($lines.Count -gt 0) {
                 Write-Ok '[DryRun] 将写入迁移后的 patch 文件（移除 loader 条目、保留 config）'
             } else {
                 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-                Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$stamp" -Force
+                $patchBackup = "$PatchFile.bak-$stamp"
+                Copy-Item -LiteralPath $PatchFile -Destination $patchBackup -Force
                 Write-Text $PatchFile ($newPatchText.TrimEnd() + "`r`n")
+                Assert-PatchArray $PatchFile $patchBackup
                 Write-Ok 'patch 已写入'
             }
         } else {
@@ -473,8 +508,10 @@ if ($lines.Count -gt 0) {
                 Write-Host $newPatchText
             } else {
                 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-                Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$stamp" -Force
+                $patchBackup = "$PatchFile.bak-$stamp"
+                Copy-Item -LiteralPath $PatchFile -Destination $patchBackup -Force
                 Write-Text $PatchFile ($newPatchText.TrimEnd() + "`r`n")
+                Assert-PatchArray $PatchFile $patchBackup
                 Write-Ok 'patch 已写入'
             }
         } else {
@@ -482,10 +519,22 @@ if ($lines.Count -gt 0) {
         }
     }
 } else {
-    # 没有 patch 文件
+    # 没有 patch 文件（或文件存在但为空：空文件同样会让 DSH 启动失败）
     Write-Step "准备 $PatchFile"
     if ($bundleMode) {
-        Write-Ok 'bundle 模式不需要 patch 文件'
+        if (Test-Path -LiteralPath $PatchFile) {
+            # bundle 模式不需要条目，但空文件 / 注释-only 会让 DSH 解析成 null 并拒绝启动，
+            # 这里补成空数组占位。
+            if (-not $DryRun) {
+                $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+                Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$stamp" -Force
+                Write-Text $PatchFile "[]`r`n"
+                Assert-PatchArray $PatchFile "$PatchFile.bak-$stamp"
+            }
+            Write-Ok '空的 patch 文件已改写为 []（避免 DSH 启动失败）'
+        } else {
+            Write-Ok 'bundle 模式不需要 patch 文件'
+        }
     } else {
         $header = @(
             '# Your patch layer for this dsh profile, applied after every bundle layer:',
@@ -498,7 +547,10 @@ if ($lines.Count -gt 0) {
             Write-Host "`n[DryRun] 以下内容将写入 $PatchFile`n" -ForegroundColor Yellow
             Write-Host $newPatchText
         } else {
+            $existing = Read-Text $PatchFile
+            if ($existing) { Copy-Item -LiteralPath $PatchFile -Destination "$PatchFile.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')" -Force }
             Write-Text $PatchFile $newPatchText
+            Assert-PatchArray $PatchFile $null
             Write-Ok 'patch 文件已创建'
         }
     }
@@ -523,36 +575,37 @@ if (-not $SkipLink) {
     }
 }
 
-# ---------------------------------------------------------------- 5. bridge prep
-Write-Step '检查 ZeroScript-Free bridge.py'
-$candidates = @(
-    (Join-Path $PluginDir '..\zeroscript'),
-    (Join-Path $env:USERPROFILE 'Downloads'),
-    'D:\下载\文件'
-)
-$foundBridge = $null
-foreach ($dir in $candidates) {
-    if (-not $dir -or -not (Test-Path -LiteralPath $dir)) { continue }
-    foreach ($child in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
-        if ($child.Name -notmatch '^ZeroScript') { continue }
-        $py = Join-Path $child.FullName 'bridge.py'
-        if (Test-Path -LiteralPath $py) { $foundBridge = $py; break }
+# ---------------------------------------------------------------- 5. engine prep
+Write-Step '检查 Roblox Studio 自带的 StudioMCP'
+$engineCheck = Join-Path $PluginDir 'tools\check-engine.mjs'
+$nodeExe = $null
+try { $nodeExe = (Get-Command node -ErrorAction Stop).Source } catch { $nodeExe = $null }
+$engineOk = $false
+if ($nodeExe -and (Test-Path -LiteralPath $engineCheck)) {
+    try {
+        $out = & $nodeExe $engineCheck --json 2>$null | Out-String
+        $parsed = $null
+        try { $parsed = $out | ConvertFrom-Json } catch { $parsed = $null }
+        if ($parsed -and $parsed.ok) {
+            $engineOk = $true
+            Write-Ok "找到 StudioMCP：$($parsed.mcpExe)"
+            Write-Ok "Roblox Studio：$($parsed.studioExe)"
+        }
+    } catch {
+        Write-Warn "检查 StudioMCP 失败：$($_.Exception.Message)"
     }
-    if ($foundBridge) { break }
 }
-if ($foundBridge) {
-    Write-Ok "找到 bridge.py：$foundBridge"
-} else {
-    Write-Warn '没有自动找到 ZeroScript-Free 的 bridge.py。'
-    Write-Warn '请先从 https://github.com/sebattfg/ZeroScript-Free/releases 下载并解压，'
-    Write-Warn '或用 patch 条目里的 bridgeDir 指定目录（插件会自动挑选版本最新的那份）。'
+if (-not $engineOk) {
+    Write-Warn '没有找到 Roblox Studio 自带的 StudioMCP.exe。'
+    Write-Warn '请先安装或更新 Roblox Studio（StudioMCP.exe 随 Studio 安装，不需要单独下载）；'
+    Write-Warn '若 Studio 装在非默认位置，可用环境变量 STUDIO_MCP_PATH 指向 StudioMCP.exe 或其版本目录。'
 }
 
 # ---------------------------------------------------------------- 6. next steps
 Write-Host "`n完成。接下来：" -ForegroundColor White
 Write-Host "  1. 重启 DeepSeek Harness（loader 只在启动时装载插件；重启后无需再手动开任何窗口）"
-Write-Host "  2. 打开 DSH 页面并按 F5 刷新，左侧栏会出现 Roblox+Blender 图标"
+Write-Host "  2. 打开 DSH 页面并按 F5 刷新，左侧栏会出现 dsh-Roblox-dev 图标"
 Write-Host "  3. 控制台网页：<DSH Web 地址>/roblox-blender（地址以 DSH 窗口为准，端口每次启动可能不同）"
 Write-Host "  4. 自检：<DSH Web 地址>/roblox-blender-version   （应返回 JSON）"
-Write-Host "`n提示：本插件的 Bridge 由 DSH 进程后台以隐藏窗口方式拉起；"
-Write-Host "      关掉 DSH 不会中断它，重新打开 DSH 也不会重复启动它。`n"
+Write-Host "`n提示：StudioMCP 引擎由 DSH 进程后台静默拉起（无窗口）；"
+Write-Host "      关闭 DSH 时引擎随之退出，下次打开 DSH 会自动重新拉起。`n"

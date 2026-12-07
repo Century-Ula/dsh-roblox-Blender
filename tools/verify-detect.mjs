@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: MIT
 /**
- * Live check of lib/detect.js against a running Roblox bridge + Studio.
+ * Live check of lib/detect.js against StudioCore + Roblox Studio.
  *
- * Read-only: runs the same verification ladder the plugin runs (list the
- * attached Studios, then read one Studio's state) and prints the verdict.
- * Useful when the plugin's status looks wrong but the bridge itself is fine:
+ * Read-only: starts the engine, runs the same verification ladder the plugin
+ * runs (list the attached Studios, then read one Studio's state) and prints
+ * the verdict. Useful when the plugin's status looks wrong but Studio is fine:
  *
- *   node tools/verify-detect.mjs [port]
+ *   node tools/verify-detect.mjs
  */
 import { RobloxBridge } from '../lib/bridge.js'
 import { StudioDetector } from '../lib/detect.js'
 
-const port = Number(process.argv[2]) || 17613
 const bridge = new RobloxBridge({
-  port,
   log: (m) => console.log(`  · ${m}`),
   logError: (m) => console.log(`  ! ${m}`),
   statusPollMs: 0,
@@ -26,7 +24,7 @@ while (!bridge.isOpen && Date.now() < deadline) {
   await new Promise((resolve) => setTimeout(resolve, 100))
 }
 if (!bridge.isOpen) {
-  console.error(`bridge did not open ${bridge.url} within 10s`)
+  console.error(`engine did not become ready within 10s (${bridge.engine.status().state})`)
   process.exit(1)
 }
 

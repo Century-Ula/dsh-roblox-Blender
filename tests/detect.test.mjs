@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: MIT
 /**
- * Live test for the Studio detector against the real bridge and real Studio.
+ * Contract test for the Studio detector (v2, StudioCore-based).
  *
- * The verdict itself depends on what the machine is doing right now (Studio may
- * be closed, mid-start, or fully loaded), so the assertions are about the
- * detector's CONTRACT: the ladder is walked in order, the verdict agrees with
- * the layers it reports, and a real tool call backs up "connected".
+ * The detector's job is to turn a handful of engine signals into ONE verdict
+ * with an action the user can follow. That mapping is exactly what this test
+ * pins down: each verdict must agree with the layers it reports, and a real
+ * (fake, here) tool call must back up "connected".
+ *
+ * Runs entirely offline against a fake bridge/engine - no Studio, no MCP child.
  *
  *   node tests/detect.test.mjs
  */
-import { RobloxBridge } from '../lib/bridge.js'
 import { StudioDetector, VERDICTS } from '../lib/detect.js'
 
 let failures = 0
@@ -18,69 +19,115 @@ const check = (label, ok, detail = '') => {
   console.log(`[${ok ? 'PASS' : 'FAIL'}] ${label}${detail ? `  ${detail}` : ''}`)
 }
 
-const bridge = new RobloxBridge({ port: 17613, log: () => {}, logError: (m) => console.log(`  ! ${m}`), statusPollMs: 0 })
-const detected = []
-const detector = new StudioDetector({
-  bridge,
-  intervalMs: 0,
-  verify: true,
-  log: (m) => console.log(`  · ${m}`),
-})
-detector.subscribe((event) => {
-  if (event.type === 'change') detected.push(`${event.previous} → ${event.state.verdict}`)
-})
-
-bridge.start()
-await new Promise((resolve) => {
-  const started = Date.now()
-  const timer = setInterval(() => {
-    if (bridge.isOpen || Date.now() - started > 8000) {
-      clearInterval(timer)
-      resolve()
-    }
-  }, 100)
-})
-check('bridge connected for the test', bridge.isOpen)
-
-const state = await detector.detect()
-console.log(`  verdict=${state.verdict} verified=${state.verified} tools=${state.tools}`)
-console.log(`  layers=${JSON.stringify(state.layers)}`)
-console.log(`  proof=${JSON.stringify(state.proof)}`)
-
-check('verdict is a known one', Object.values(VERDICTS).includes(state.verdict), state.verdict)
-check('bridge layer is true while the socket is open', state.layers.bridge === true)
-check('a transition was recorded', detected.length >= 1, detected.join(' | ') || '(none)')
-check('state carries a timestamp and a check count', state.at > 0 && state.checks >= 1)
-
-// The verdict must agree with the layers it reports - this is the whole point
-// of the ladder, and the easiest thing to get wrong.
-const consistent = {
-  [VERDICTS.CONNECTED]: () => state.layers.mcp && state.layers.place,
-  [VERDICTS.STUDIO_NO_PLACE]: () => state.layers.mcp && state.layers.studioApp && !state.layers.place,
-  [VERDICTS.STUDIO_NO_MCP]: () => state.layers.mcp && !state.layers.studioApp && state.layers.studioProc,
-  [VERDICTS.STUDIO_CLOSED]: () => !state.layers.studioApp && !state.layers.studioProc,
-  [VERDICTS.MCP_DOWN]: () => !state.layers.mcp || state.tools === 0,
-  [VERDICTS.PROBE_UNKNOWN]: () => true,
-  [VERDICTS.BRIDGE_OFFLINE]: () => false,
-  [VERDICTS.BRIDGE_CONNECTING]: () => false,
-}
-check(`verdict "${state.verdict}" matches its own layers`, (consistent[state.verdict] ?? (() => false))())
-
-if (state.verdict === VERDICTS.CONNECTED) {
-  check('"connected" was proven by a real tool call', state.verified === true, String(state.proof))
-  check('the proof names what the call returned', typeof state.proof === 'string' && state.proof.length > 0)
-} else {
-  console.log(`  (Studio is not fully ready right now, so verification was not expected: ${state.detail})`)
-  check('a non-connected verdict carries an action for the user', typeof state.action === 'string' && state.action.length > 0, String(state.action))
+/** Minimal facade shape the detector depends on. */
+function fakeBridge({
+  open = true,
+  engineState = 'ready',
+  tools = 10,
+  studios = [{ id: 'studio-001', name: 'Test Place' }],
+  listError = null,
+  verify = { ok: true, proof: 'Studio Mode: Edit\nplace id: 123' },
+} = {}) {
+  const engine = {
+    status: () => ({ state: engineState }),
+    listStudios: async () => {
+      if (listError) throw listError
+      return studios
+    },
+    detectStudio: async () => verify,
+  }
+  return {
+    isOpen: open,
+    state: engineState,
+    engine,
+    tools: Array.from({ length: tools }, (_, index) => ({ name: `tool_${index}` })),
+  }
 }
 
-// A second probe with the same machine state must not invent a transition.
-const before = detected.length
-const again = await detector.detect()
-check('re-probing the same state reports no new transition', detected.length === before, `${detected.length - before} new`)
-check('re-probing still returns a verdict', Object.values(VERDICTS).includes(again.verdict))
+async function probe(bridgeOptions) {
+  const detector = new StudioDetector({ bridge: fakeBridge(bridgeOptions), intervalMs: 0, verify: true })
+  return detector.detect({ force: true })
+}
 
-detector.stop()
-bridge.stop()
-console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`)
+// ---- engine offline / starting -------------------------------------------
+{
+  const state = await probe({ open: false, engineState: 'closed' })
+  check('offline engine reports engine-offline', state.verdict === VERDICTS.ENGINE_OFFLINE, state.verdict)
+  check('offline engine carries an action', typeof state.action === 'string' && state.action.length > 0)
+  check('offline engine reports no layers', Object.values(state.layers).every((value) => value === false))
+}
+{
+  const state = await probe({ open: false, engineState: 'starting' })
+  check('starting engine reports engine-starting', state.verdict === VERDICTS.ENGINE_STARTING, state.verdict)
+}
+
+// ---- MCP up but no tools -------------------------------------------------
+{
+  const state = await probe({ tools: 0 })
+  check('engine up with no tools reports mcp-down', state.verdict === VERDICTS.MCP_DOWN, state.verdict)
+}
+{
+  const error = Object.assign(new Error('engine is not ready'), { code: 'NOT_READY' })
+  const state = await probe({ listError: error })
+  check('a NOT_READY list failure reports mcp-down', state.verdict === VERDICTS.MCP_DOWN, state.verdict)
+}
+{
+  const state = await probe({ listError: new Error('boom') })
+  check('an unexpected list failure reports probe-unknown', state.verdict === VERDICTS.PROBE_UNKNOWN, state.verdict)
+}
+
+// ---- engine up, Studio not attached -------------------------------------
+{
+  const state = await probe({ studios: [] })
+  check('no attached Studio reports studio-closed', state.verdict === VERDICTS.STUDIO_CLOSED, state.verdict)
+  check(
+    'studio-closed tells the user to enable MCP',
+    /MCP/.test(state.action || ''),
+    state.action,
+  )
+  check('studio-closed still reports the engine+mcp layers', state.layers.engine && state.layers.mcp && !state.layers.attached)
+}
+
+// ---- connected + verification -------------------------------------------
+{
+  const state = await probe({})
+  check('an attached Studio reports connected', state.verdict === VERDICTS.CONNECTED, state.verdict)
+  check('connected is proven by a real call', state.verified === true, String(state.proof))
+  check('the proof names what the call returned', /Studio Mode/.test(String(state.proof)), state.proof)
+  check('connected reports every layer', state.layers.engine && state.layers.mcp && state.layers.attached && state.layers.verified)
+}
+{
+  const state = await probe({ verify: { ok: false, reason: 'get_studio_state failed' } })
+  check('a connected Studio whose proof failed is still connected', state.verdict === VERDICTS.CONNECTED, state.verdict)
+  check('but the failure is reported instead of a fake proof', state.verified === false, String(state.proof))
+}
+{
+  const state = await probe({
+    studios: [
+      { id: 'studio-001', name: 'A' },
+      { id: 'studio-002', name: 'B' },
+    ],
+  })
+  check('multiple attached Studios are reported', state.verdict === VERDICTS.CONNECTED, state.verdict)
+  check('multi-studio detail warns about studio_id', /studio_id/.test(state.detail || ''), state.detail)
+}
+
+// ---- transitions and history --------------------------------------------
+{
+  const bridge = fakeBridge({})
+  const detector = new StudioDetector({ bridge, intervalMs: 0, verify: true })
+  const transitions = []
+  detector.subscribe((event) => {
+    if (event.type === 'change') transitions.push(`${event.previous} → ${event.state.verdict}`)
+  })
+  await detector.detect({ force: true })
+  check('first probe records a transition from engine-offline', transitions.length === 1, transitions.join(' | '))
+  const before = transitions.length
+  await detector.detect({ force: true })
+  check('re-probing the same state reports no new transition', transitions.length === before)
+  const state = detector.state
+  check('state carries a timestamp, check count and history', state.at > 0 && state.checks === 2 && state.history.length === 1)
+}
+
+console.log(failures === 0 ? '\\nALL PASS' : `\\n${failures} FAILURE(S)`)
 process.exit(failures === 0 ? 0 : 1)

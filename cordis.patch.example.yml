@@ -1,7 +1,7 @@
 # 手动安装示例：把下面这一项追加到 DSH profile 的 cordis.patch.yml 末尾。
 #
 # 文件位置（默认 desktop profile，Windows）：
-#   C:\Users\<you>\.dsh\profiles\desktop\cordis.patch.yml
+#   C:\\Users\\<you>\\.dsh\\profiles\\desktop\\cordis.patch.yml
 #
 # 把 name 里的路径换成你本机的插件目录；?m=1 是模块缓存串，升级/改代码后
 # 把它 +1 可以强制重载（不重启 DSH 的情况下，前提是 HMR 正常）。
@@ -10,19 +10,23 @@
 # 如果文件里只有 []，先用这段替换掉 []。
 - insert:
     - id: roblox-blender
-      name: "file:///C:/path/to/dsh-roblox-blender/lib/index.js?m=1"
+      name: "file:///C:/path/to/dsh-roblox-Blender/lib/index.js?m=1"
       config:
-        # Bridge 端口，对应 ZeroScript 的 ZS_BRIDGE_PORT。
-        port: 17613
-        # 含 bridge.py 的目录；留空则自动在新旧 ZeroScript 目录里挑版本最新的。
-        bridgeDir: ""
-        # Bridge 没在跑时自动以「隐藏窗口」方式拉起 bridge.py。
+        # StudioMCP 没在跑时自动以「隐藏窗口」方式拉起（默认 true）。
         autoLaunch: true
-        # all = 28+ 个 Studio 能力各注册一个 DSH 工具；generic = 只留 3 个常驻工具。
+        # all = 每个 Studio 能力各注册一个 DSH 工具；generic = 只留 3 个常驻工具。
         exposeTools: all
         toolPrefix: roblox_
         toolCallTimeoutMs: 120000
         statusPollMs: 5000
+        # 可选：Roblox Studio 装在非默认位置时，直接指向 StudioMCP.exe 或其版本目录。
+        # （正常情况会自动发现，不需要设置。）
+        # studioMcpPath: "C:/Users/<you>/AppData/Local/Roblox/Versions/<version>"
+        # 可选：日志级别 debug / info / warn / error（默认 info）。
+        # logLevel: info
+        # 可选：Blender / 3ds Max / ZBrush 可执行文件路径（无头建模用）。
+        # blender: "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe"
+        # max: "C:/Program Files/Autodesk/3ds Max 2025/3dsmaxbatch.exe"
         # 可选：Roblox Open Cloud 上传（dcc_upload_to_roblox 用）。
         # 建议改用环境变量 ROBLOX_OPEN_CLOUD_KEY / ROBLOX_CREATOR_USER_ID，
         # 不要把密钥提交进任何仓库。

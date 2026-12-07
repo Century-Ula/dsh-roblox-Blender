@@ -8,15 +8,17 @@
 import http from 'node:http'
 import { RobloxBridge } from '../lib/bridge.js'
 import { createConsoleRoutes } from '../lib/routes.js'
-import { ensureBridgeRunning, findBridgeScript } from '../lib/launcher.js'
 
 const port = Number(process.argv[2]) || 17890
 
-const bridge = new RobloxBridge({ port: 17613, log: (m) => console.log(`  · ${m}`) })
+const bridge = new RobloxBridge({ log: (m) => console.log(`  · ${m}`) })
 const handler = createConsoleRoutes({
   bridge,
-  bridgeDir: () => findBridgeScript(),
-  launchBridge: () => ensureBridgeRunning({ port: 17613, log: (m) => console.log(`  · ${m}`) }),
+  bridgeDir: () => bridge.engine.status()?.discovery?.versionDir || '',
+  launchBridge: async () => {
+    bridge.start()
+    return { started: !bridge.isOpen, reason: bridge.isOpen ? 'already-running' : 'starting', how: 'studio-core' }
+  },
   log: (m) => console.log(`  · ${m}`),
 })
 

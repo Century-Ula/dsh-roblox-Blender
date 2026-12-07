@@ -4,6 +4,57 @@ All notable changes to **dsh-roblox-Blender** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — 2026-11-24
+
+### Added
+
+- DSH plugin-manager metadata, now published to the private repository:
+  `locale/{en,zh,zh-CN}.json` (title, description, detail document), `icon.svg`,
+  `docs/DETAIL*.md` and `docs/preview.svg`. An installed plug-in shows a proper
+  title, description, icon and detail preview under Settings → Plugins instead
+  of a bare `link:` row.
+
+## [2.0.0] — 2026-11-22
+
+The ZeroScript-Free runtime is gone. 2.x speaks MCP directly to Roblox's own
+`StudioMCP.exe` through **StudioCore**, an original engine.
+
+### Added
+
+- `core/` StudioCore engine: `discovery.js` (finds the `StudioMCP.exe` bundled with
+  Roblox Studio), `mcp/stdio.js` (line-delimited JSON-RPC transport with timeouts,
+  out-of-order matching and tree-kill), `mcp/session.js` (protocol negotiation,
+  `tools/list` retry until Studio advertises tools, transient-error retry, restart
+  with exponential backoff), `mcp/catalog.js`, `studio.js` (multi-Studio resolution
+  and real-read verification), `core.js` facade, `cli.mjs` (`node core/cli.mjs status`).
+- `core/licensing.js` + `tools/license-gen.mjs`: offline Ed25519 license tokens with
+  optional machine binding (no license server). `docs/LICENSING.md` documents the
+  closed-source strategy, key handling and what is intentionally not redistributed.
+- `tools/build-dist.mjs`: builds the distributable drop (`dist/`, BUILD_INFO.json,
+  optional zip) and can embed the vendor license public key.
+- `tools/check-engine.mjs`: "is StudioMCP there?" preflight, also used by `install.ps1`.
+- Tests: `tests/core.test.mjs` (15 cases) and `tests/licensing.test.mjs` (13 cases),
+  both fully offline; fake MCP server in `tests/fixture/fake-mcp.mjs`.
+
+### Changed
+
+- `lib/` is now a facade over StudioCore instead of a WebSocket client of the Python
+  bridge: `bridge.js` keeps the old `RobloxBridge` API (`status`/`tools`/`callTool`/
+  `subscribe`), with `engine` exposing the full StudioCore status.
+- `lib/detect.js` rewritten for the new verdicts (`engine-offline`, `engine-starting`,
+  `mcp-down`, `studio-closed`, `probe-unknown`, `connected`) and engine-based proof.
+- No Python requirement, no browser extension, no 17613 port. The Studio MCP server is
+  launched as a hidden child process and dies with DSH.
+- `install.ps1` / `uninstall.ps1`: the "find `bridge.py`" step became a StudioMCP
+  preflight; wording now talks about the engine, not Bridge/Python.
+- `cordis.patch.example.yml` config keys cleaned up (`port`/`bridgeDir` removed;
+  `studioMcpPath`/`logLevel` documented).
+
+### Removed
+
+- `lib/launcher.js`, `tests/launcher.test.mjs`, `tests/fixture/bridge.py`, the
+  self-healing bridge starter in `lib/index.js` and every Python-related config key.
+
 ## [1.3.0] — 2026-11-16
 
 ### Changed
