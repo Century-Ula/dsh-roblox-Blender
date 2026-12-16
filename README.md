@@ -1,4 +1,4 @@
-# dsh-Roblox-Blender（dsh-roblox-blender 2.0.1）
+# dsh-Roblox-Blender（dsh-roblox-blender 2.0.2）
 
 > 用 DSH Agent 直接驱动 Roblox Studio，可选联动 Blender / 3ds Max 做无头建模。2.x 底层换成自研 StudioCore 引擎。
 

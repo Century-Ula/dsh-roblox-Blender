@@ -1,0 +1,411 @@
+{
+  "schema": 2,
+  "name": "dsh-roblox-blender",
+  "version": "2.0.2",
+  "archive": "dsh-roblox-blender-2.0.2.zip",
+  "archiveBytes": 602024,
+  "archiveSha256": "20563c7be22cc5f67f05271c0bb42f98a7a249145c6b202ae321c557e913fe8a",
+  "archiveSha256File": "dsh-roblox-blender-2.0.2.zip.sha256",
+  "builtAtUtc": "2026-12-16T06:43:32.218Z",
+  "sourceRoot": "zs-plugin",
+  "tool": "packaging/release-tools.mjs",
+  "archiveRoot": "plugin directory root (no extra wrapper directory)",
+  "skippedManifestEntries": [],
+  "generated": [
+    "BUILD_INFO.json",
+    "DEPENDENCIES.md"
+  ],
+  "sourceFileCount": 47,
+  "entryCount": 49,
+  "redactedEntries": [
+    "README.md",
+    "cordis.patch.example.yml"
+  ],
+  "runtimeCoverage": {
+    "ok": true,
+    "plugin": "zs-plugin",
+    "runtimeRefCount": 6,
+    "checked": [
+      {
+        "ref": "lib/index.js",
+        "pattern": false,
+        "present": true
+      },
+      {
+        "ref": "lib/client.js",
+        "pattern": false,
+        "present": true
+      },
+      {
+        "ref": "locale/*.json",
+        "pattern": true,
+        "matches": 3
+      },
+      {
+        "ref": "icon.svg",
+        "pattern": false,
+        "present": true
+      },
+      {
+        "ref": "package.json",
+        "pattern": false,
+        "present": true
+      },
+      {
+        "ref": "cordis.patch.yml",
+        "pattern": false,
+        "present": true
+      }
+    ],
+    "missing": [],
+    "manifestGaps": [],
+    "archiveFileCount": 49,
+    "archivePaths": [
+      "BUILD_INFO.json",
+      "CHANGELOG.md",
+      "cordis.patch.example.yml",
+      "cordis.patch.yml",
+      "core/cli.mjs",
+      "core/core.js",
+      "core/discovery.js",
+      "core/licensing.js",
+      "core/log.js",
+      "core/mcp/catalog.js",
+      "core/mcp/session.js",
+      "core/mcp/stdio.js",
+      "core/studio.js",
+      "DEPENDENCIES.md",
+      "docs/ARCHITECTURE.md",
+      "docs/console-detection.png",
+      "docs/console-live.png",
+      "docs/DETAIL.md",
+      "docs/DETAIL.zh.md",
+      "docs/DEVELOPMENT.md",
+      "docs/LICENSING.md",
+      "docs/preview.svg",
+      "docs/README.full.md",
+      "docs/studio_capture.png",
+      "icon.svg",
+      "install.ps1",
+      "lib/adapt.js",
+      "lib/bridge.js",
+      "lib/client.js",
+      "lib/dcc.js",
+      "lib/detect.js",
+      "lib/index.js",
+      "lib/robloxUpload.js",
+      "lib/routes.js",
+      "lib/tools.js",
+      "lib/web/console.css",
+      "lib/web/console.html",
+      "lib/web/console.js",
+      "LICENSE",
+      "locale/en.json",
+      "locale/zh-CN.json",
+      "locale/zh.json",
+      "package.json",
+      "README.en.md",
+      "README.md",
+      "tools/check-engine.mjs",
+      "tools/profile-config.mjs",
+      "tools/verify-detect.mjs",
+      "uninstall.ps1"
+    ]
+  },
+  "entries": [
+    {
+      "path": "BUILD_INFO.json",
+      "bytes": 7517,
+      "sha256": "40156ff5fdd7a7b93b1fcf88088648cebe6ab3148e2ca91f5f6a9efa263cd87b",
+      "method": 8
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 8335,
+      "sha256": "6fd460aa5ea9b73ab42ae345f276dae06c34573ab3aa7d424a7c017553c613a7",
+      "method": 8
+    },
+    {
+      "path": "cordis.patch.example.yml",
+      "bytes": 1912,
+      "sha256": "91b1d718a622605fa24e25eca00fee1b97856b60bb0c23563a7c78b550a249a7",
+      "method": 8
+    },
+    {
+      "path": "cordis.patch.yml",
+      "bytes": 562,
+      "sha256": "862ec385d7e91962766c266710b9f5d099d88518339255e4bc09b751c5075352",
+      "method": 8
+    },
+    {
+      "path": "core/cli.mjs",
+      "bytes": 5714,
+      "sha256": "293344f66c5a989520b849da1eab7ca2e7816f71e5fb3e9c941059274e48a4e6",
+      "method": 8
+    },
+    {
+      "path": "core/core.js",
+      "bytes": 7941,
+      "sha256": "59414ad9ace732734dc75c4d525b078f56d4ada6ecdf8bb70af8698b255692e2",
+      "method": 8
+    },
+    {
+      "path": "core/discovery.js",
+      "bytes": 6406,
+      "sha256": "5a9807d2b0bf1ba41885863204eb0358b8125ab143c9e8f5fb3f1f69306089ce",
+      "method": 8
+    },
+    {
+      "path": "core/licensing.js",
+      "bytes": 4904,
+      "sha256": "3d2eccd4adc6f498a439c142000fa0cf67ef0ba52598dce1eb37c53f0be9cc69",
+      "method": 8
+    },
+    {
+      "path": "core/log.js",
+      "bytes": 2704,
+      "sha256": "1e7fcefa8a45ef4fa0175d5fd4f05b314022f5775e083c91db30649c1b35b4c4",
+      "method": 8
+    },
+    {
+      "path": "core/mcp/catalog.js",
+      "bytes": 3647,
+      "sha256": "c03b3d7ace1906f3d4a1950d7e68ab549a581d920d4dbd7054aa9cc230979da1",
+      "method": 8
+    },
+    {
+      "path": "core/mcp/session.js",
+      "bytes": 12182,
+      "sha256": "f1b70b1e6d20b50223a2c71d10ed4533a05cb6ba8322851362143f1e5bd63470",
+      "method": 8
+    },
+    {
+      "path": "core/mcp/stdio.js",
+      "bytes": 8849,
+      "sha256": "fbc1d673663dfac1ed4bf2ef2de04be566a952c898b3172521a6455ae6740051",
+      "method": 8
+    },
+    {
+      "path": "core/studio.js",
+      "bytes": 6698,
+      "sha256": "bd2ced1d6f8fcecf4db046e999b713be18ffd475a83ac0f8203974cb25ae7a61",
+      "method": 8
+    },
+    {
+      "path": "DEPENDENCIES.md",
+      "bytes": 859,
+      "sha256": "ac6d70b96074a558e46e9c168aa8af364f0ebfa7357cf02eb273dddb156ad46a",
+      "method": 8
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 8203,
+      "sha256": "48f7ec3cee2d50a126f8237e9daa688a5ab425d55681afeef084497830f4019d",
+      "method": 8
+    },
+    {
+      "path": "docs/console-detection.png",
+      "bytes": 109404,
+      "sha256": "ddd3997ab7bad07fcd06a2183ef3449741038f671d8fdc395aee922c9653cda0",
+      "method": 8
+    },
+    {
+      "path": "docs/console-live.png",
+      "bytes": 87537,
+      "sha256": "71f8f9e3e038708f1818fadf13c2bbe91a3f182335b2db903d24dd99b3e9f7ee",
+      "method": 8
+    },
+    {
+      "path": "docs/DETAIL.md",
+      "bytes": 73,
+      "sha256": "1d955a00f593dd6d6ee170b60da45821f6f1260125ded8b190850d14d27879f1",
+      "method": 8
+    },
+    {
+      "path": "docs/DETAIL.zh.md",
+      "bytes": 72,
+      "sha256": "1ad06923a4e80d45c817977bd16484fe346839bdc1567576da847129081f1dc5",
+      "method": 8
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "bytes": 10861,
+      "sha256": "8bd2645931986dd328e89d1c039f227c6b39a118901bf7f49b1a9f25ba81a812",
+      "method": 8
+    },
+    {
+      "path": "docs/LICENSING.md",
+      "bytes": 4134,
+      "sha256": "af9b86055765ae1d5cc96cc89cb6a302bc40ca7ab67a40a4b1489e6d4fd69be4",
+      "method": 8
+    },
+    {
+      "path": "docs/preview.svg",
+      "bytes": 2878,
+      "sha256": "37bc0978b815cbccdce3beb239b12057e17b0e310c88f26ae16f457292d62ac7",
+      "method": 8
+    },
+    {
+      "path": "docs/README.full.md",
+      "bytes": 10305,
+      "sha256": "38fbb9e9944f603f4cae14316a69048bb294a69ce9ea09e1e8e4d0804c22b4b4",
+      "method": 8
+    },
+    {
+      "path": "docs/studio_capture.png",
+      "bytes": 288236,
+      "sha256": "825f6eef978a0d63761c6e6c739c4958a86d1a36089a559dc2bc349f44d95f11",
+      "method": 8
+    },
+    {
+      "path": "icon.svg",
+      "bytes": 1577,
+      "sha256": "3efa2d3bc3ef6f80e75ed87a8e5dc51e9fc56d32ca6f4d93e1f6663fa673085e",
+      "method": 8
+    },
+    {
+      "path": "install.ps1",
+      "bytes": 26008,
+      "sha256": "726540fa96aa36dd2fe2c76d2ca1dcb1206a8d7f51f5fbe0e67406469021971b",
+      "method": 8
+    },
+    {
+      "path": "lib/adapt.js",
+      "bytes": 2930,
+      "sha256": "219fde83e501715db3e5f9de6db2cb3430732c01fd33a245ddbbaa5c3e18a3c8",
+      "method": 8
+    },
+    {
+      "path": "lib/bridge.js",
+      "bytes": 12303,
+      "sha256": "4e7e68bcff533761c8cbafc616d730acdb70584bba59052a2d31107a6c4c03f0",
+      "method": 8
+    },
+    {
+      "path": "lib/client.js",
+      "bytes": 15295,
+      "sha256": "69723bdf9f3f1956b18c1b6c607f1ba2abba89f4d1da92360077e0c3fb3c9a6d",
+      "method": 8
+    },
+    {
+      "path": "lib/dcc.js",
+      "bytes": 25991,
+      "sha256": "d83ebbc0efb1d611e80719690ae31a9cc09f901a8a93f3fdfd5c3b2477216010",
+      "method": 8
+    },
+    {
+      "path": "lib/detect.js",
+      "bytes": 9885,
+      "sha256": "9422511fd269079d4540ead84454cb68a1ef1113436b726943b351cb2a7bdf5f",
+      "method": 8
+    },
+    {
+      "path": "lib/index.js",
+      "bytes": 18262,
+      "sha256": "3cd87678a0ca0cbc6ac2ebb8cae0c9be7e9669bb4c1e79af9a1777e18b01dbf0",
+      "method": 8
+    },
+    {
+      "path": "lib/robloxUpload.js",
+      "bytes": 15863,
+      "sha256": "60b5951ac164d1b9f0bae0e7455b166e253e8e6c1f64bf2d73d230345bb76888",
+      "method": 8
+    },
+    {
+      "path": "lib/routes.js",
+      "bytes": 13695,
+      "sha256": "c4888789d0b3da4ac99004971e81efd31f5fd7adef428ae352bd9c78fe92cad5",
+      "method": 8
+    },
+    {
+      "path": "lib/tools.js",
+      "bytes": 17103,
+      "sha256": "a0afc2cb0b39766941e62cf6b78f147d819ed198390c20faf63fc42810de460d",
+      "method": 8
+    },
+    {
+      "path": "lib/web/console.css",
+      "bytes": 10468,
+      "sha256": "4f9ff64795ee8b450f81ff714a6308259f9247ce49d8f46b6fe641bf1667b918",
+      "method": 8
+    },
+    {
+      "path": "lib/web/console.html",
+      "bytes": 3961,
+      "sha256": "6d0625aafd0cfe523948d62888d386582f716cd1d6d970c9d44d329fbb7310ee",
+      "method": 8
+    },
+    {
+      "path": "lib/web/console.js",
+      "bytes": 20740,
+      "sha256": "c5d97bf2f19d708b07f26f4b83a867e92cf4266a51f7e4e7c6fa61daec8ce2b7",
+      "method": 8
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1401,
+      "sha256": "a12a0eb7ad60fc265c74c5269802348daac39405099557b26f3393c116f699e0",
+      "method": 8
+    },
+    {
+      "path": "locale/en.json",
+      "bytes": 1033,
+      "sha256": "ab0032801a4be9736516823b433261861588a3a5265e90eae79dfc2e22f15051",
+      "method": 8
+    },
+    {
+      "path": "locale/zh-CN.json",
+      "bytes": 966,
+      "sha256": "732ce222111bf4cf5f45d7346f708c9d480491bc070b3fb8a563deb087b328b9",
+      "method": 8
+    },
+    {
+      "path": "locale/zh.json",
+      "bytes": 966,
+      "sha256": "732ce222111bf4cf5f45d7346f708c9d480491bc070b3fb8a563deb087b328b9",
+      "method": 8
+    },
+    {
+      "path": "package.json",
+      "bytes": 2136,
+      "sha256": "0941f46a5a4380007bf7d2f18ffe4c01803f1b6a40c2e0ba9bf261c36329e708",
+      "method": 8
+    },
+    {
+      "path": "README.en.md",
+      "bytes": 5085,
+      "sha256": "0728ca8ffc0383f4b84197afb3b17a5488322f2c46de029fda69eef70e5d7f67",
+      "method": 8
+    },
+    {
+      "path": "README.md",
+      "bytes": 4066,
+      "sha256": "5c85cda75a3dddb22fd6f96b612c2511085086339af84e3fae9092caa163d9c8",
+      "method": 8
+    },
+    {
+      "path": "tools/check-engine.mjs",
+      "bytes": 1629,
+      "sha256": "a89336c017652516cfe2e85df785f551876ddc95edbff8b64282e1a4797d0ef4",
+      "method": 8
+    },
+    {
+      "path": "tools/profile-config.mjs",
+      "bytes": 6652,
+      "sha256": "043a68964a6e9a22343310d28a7b02f0d41889d582840262e88e0c464de2b03c",
+      "method": 8
+    },
+    {
+      "path": "tools/verify-detect.mjs",
+      "bytes": 1331,
+      "sha256": "d4ed3fc028822e204e61f5db57baaed29a934911f0bcac8eaa6e7d29effff7be",
+      "method": 8
+    },
+    {
+      "path": "uninstall.ps1",
+      "bytes": 12312,
+      "sha256": "57125e8e25a646520e7d4f8198070498aea06315d98953e39e024533f8e37edd",
+      "method": 8
+    }
+  ]
+}

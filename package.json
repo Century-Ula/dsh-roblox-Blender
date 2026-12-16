@@ -1,6 +1,6 @@
 {
   "name": "dsh-roblox-blender",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "description": "Drive Roblox Studio and Blender / 3ds Max from the DeepSeek Harness agent: an original StudioCore engine speaking MCP to the StudioMCP that ships with Roblox Studio, 30+ Studio tools, headless DCC builds, a web console, and no terminal window.",
   "license": "MIT",

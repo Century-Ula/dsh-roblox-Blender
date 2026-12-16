@@ -4,6 +4,11 @@ All notable changes to **dsh-roblox-Blender** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+- 发布维护：更新版本号、重建包含运行时、工具与文档的发布包并补齐校验；Roblox Studio 与 DCC 控制功能不变。
+## [2.0.2] — 2026-12-16
+
+- Release maintenance: version bump, reproducible package with runtime/tools/docs and checksums; no functional changes.
+
 ## [2.0.1] — 2026-11-24
 
 ### Added
