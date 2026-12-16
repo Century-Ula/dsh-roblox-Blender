@@ -3,10 +3,10 @@
   "name": "dsh-roblox-blender",
   "version": "2.0.2",
   "archive": "dsh-roblox-blender-2.0.2.zip",
-  "archiveBytes": 602024,
-  "archiveSha256": "20563c7be22cc5f67f05271c0bb42f98a7a249145c6b202ae321c557e913fe8a",
+  "archiveBytes": 602022,
+  "archiveSha256": "db10486b65d0a216582e612047391621439e7c219cade23ba5ababcee3464de0",
   "archiveSha256File": "dsh-roblox-blender-2.0.2.zip.sha256",
-  "builtAtUtc": "2026-12-16T06:43:32.218Z",
+  "builtAtUtc": "2026-12-16T06:56:19.824Z",
   "sourceRoot": "zs-plugin",
   "tool": "packaging/release-tools.mjs",
   "archiveRoot": "plugin directory root (no extra wrapper directory)",
@@ -116,13 +116,13 @@
     {
       "path": "BUILD_INFO.json",
       "bytes": 7517,
-      "sha256": "40156ff5fdd7a7b93b1fcf88088648cebe6ab3148e2ca91f5f6a9efa263cd87b",
+      "sha256": "b75042f8421d30c17b9577e6c671929cfb0a340759f1d535c5ec8b319363a0ef",
       "method": 8
     },
     {
       "path": "CHANGELOG.md",
       "bytes": 8335,
-      "sha256": "6fd460aa5ea9b73ab42ae345f276dae06c34573ab3aa7d424a7c017553c613a7",
+      "sha256": "07d2043bf636ef971a8169eefc9bfdc133af59e14fb9e78418b40b67729a98d8",
       "method": 8
     },
     {
